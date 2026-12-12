@@ -38,6 +38,9 @@ docs/zdroje/
 *.pbf
 *.osm
 *.osmg
+# Externí datasety (klonované git repozitáře)
+/data/TransportationNetworks/
+/data/GMNS_Plus_Dataset/
 
 # ===== IDE =====
 .vscode/
