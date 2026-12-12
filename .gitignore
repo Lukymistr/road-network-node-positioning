@@ -1,0 +1,44 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# ===== LaTeX (pomocné soubory z kompilace v docs/) =====
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lol
+*.lot
+*.out
+*.run.xml
+*.synctex(busy)
+*.synctex.gz
+*.synctex.gz(busy)
+*.toc
+*.xmpi
+# minted (zvýrazňování kódu)
+_minted*/
+*.pyg
+
+# ===== Lokální skripty =====
+docs/build.bat
+
+# ===== Zdroje literatury =====
+docs/zdroje/
+
+# ===== Data =====
+*.pbf
+*.osm
+*.osmg
+
+# ===== IDE =====
+.vscode/
+.idea/
