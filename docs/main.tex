@@ -13,9 +13,16 @@
 \assignment{zadani.pdf}
 \signdate{16}{12}{2026}{V Plzni}
 \addbibresource{literatura.bib}
+% citace: čísla seřazená podle pořadí v~seznamu literatury a~každé ve vlastních závorkách, tj. [2], [3]
+\ExecuteBibliographyOptions{sortcites=true}
+\DeclareCiteCommand{\cite}
+  {\usebibmacro{prenote}}
+  {\usebibmacro{citeindex}\mkbibbrackets{\usebibmacro{cite}}}
+  {\multicitedelim}
+  {\usebibmacro{postnote}}
 
-\abstract{Práce se zabývá rozmístěním uzlů dopravní sítě v~rovině pouze na základě topologie sítě a~délek silničních úseků, tedy bez znalosti souřadnic křižovatek. Teoretická část úlohu formálně definuje, charakterizuje grafy silničních sítí a~systematicky srovnává existující postupy pozicování uzlů: silové algoritmy, barycentrické a~spektrální metody, klasické vícerozměrné škálování, pružinový model Kamady a~Kawaie a~minimalizaci stresu majorizací nebo stochastickým gradientním sestupem. Zvlášť rozebírá škálovatelnou variantu založenou na pivotech (PivotMDS a~řídký stres) a~vysvětluje, proč bez známých souřadnic vzniká jen relativní mapa, kterou lze s~referenčními souřadnicemi porovnat až po Procrustově zarovnání. Na základě rozboru zdůvodňuje, proč je pro rozsáhlé dopravní sítě vhodná kombinace inicializace metodou PivotMDS a~minimalizace řídkého stresu.}
-{\foreignlanguage{english}{The thesis addresses the problem of placing the nodes of a road network in the plane solely from the network topology and the lengths of road segments, i.e. without knowledge of the intersection coordinates. The theoretical part gives a formal problem definition, characterises road-network graphs and systematically compares existing node-positioning approaches: force-directed algorithms, barycentric and spectral methods, classical multidimensional scaling, the spring model of Kamada and Kawai, and stress minimisation by majorization or stochastic gradient descent. A scalable pivot-based variant (PivotMDS and sparse stress) is analysed separately, and the thesis explains why, without any known coordinates, only a relative map can be obtained, which can be compared with reference coordinates only after Procrustes alignment. Based on this analysis, a combination of PivotMDS initialisation and sparse stress minimisation is justified as a suitable approach for large road networks.}}
+\abstract{Práce se zabývá rozmístěním uzlů dopravní sítě v~rovině pouze na základě topologie sítě a~délek silničních úseků, tedy bez znalosti souřadnic křižovatek. Teoretická část úlohu formálně definuje, charakterizuje grafy silničních sítí a~systematicky srovnává existující postupy pozicování uzlů: silové algoritmy, barycentrické a~spektrální metody, klasické vícerozměrné škálování, pružinový model Kamady a~Kawaie a~minimalizaci stresu majorizací nebo stochastickým gradientním sestupem. Zvlášť rozebírá škálovatelnou variantu založenou na pivotech (Pivot~MDS a~řídký stres) a~vysvětluje, proč bez známých souřadnic vzniká jen relativní mapa, kterou lze s~referenčními souřadnicemi porovnat až po Procrustově zarovnání. Na základě rozboru a~experimentu na 46 dopravních sítích zdůvodňuje dvě rovnocenné metody pro rozsáhlé dopravní sítě: majorizaci řídkého stresu s~inicializací metodou Pivot~MDS, která je rychlejší a~dává opakovatelný výsledek, a~minimalizaci řídkého stresu stochastickým gradientním sestupem, která vystačí s~menší pamětí na pivot a~na některých sítích najde lepší rozmístění.}
+{\foreignlanguage{english}{The thesis addresses the problem of placing the nodes of a road network in the plane solely from the network topology and the lengths of road segments, i.e. without knowledge of the intersection coordinates. The theoretical part gives a formal problem definition, characterises road-network graphs and systematically compares existing node-positioning approaches: force-directed algorithms, barycentric and spectral methods, classical multidimensional scaling, the spring model of Kamada and Kawai, and stress minimisation by majorization or stochastic gradient descent. A scalable pivot-based variant (Pivot~MDS and sparse stress) is analysed separately, and the thesis explains why, without any known coordinates, only a relative map can be obtained, which can be compared with reference coordinates only after Procrustes alignment. Based on this analysis and an experiment on 46 road networks, two equivalent methods for large road networks are justified: sparse stress majorization initialised by Pivot~MDS, which is faster and gives a repeatable result, and sparse stress minimisation by stochastic gradient descent, which needs less memory per pivot and finds a better layout on some networks.}}
 
 \keywords{rozmísťování uzlů, kreslení grafů, dopravní síť, vícerozměrné škálování, majorizace stresu, relativní mapa}
 \acknowledgement{Rád bych poděkoval vedoucímu práce Ing. Tomáši Potužákovi, Ph.D., za odborné vedení, cenné připomínky a~ochotu při konzultacích.}
@@ -28,11 +35,11 @@
 
 \chapter{Úvod}
 
-Plánování infrastruktury, odhady dopravní poptávky i~simulace provozu se opírají o~dopravní modely, které popisují silniční síť jako graf. Uzly grafu jsou křižovatky a~hrany silniční úseky s~údaji, jako je délka nebo kapacita. Pro vizualizaci výsledků, kontrolu konzistence dat, geografické dotazy nebo porovnání modelu s~mapovým podkladem však samotná topologie nestačí a~je potřeba znát i~polohu uzlů v~rovině. V~praxi s~tím ale bývají potíže. Souřadnice mohou chybět u~části i~u~všech uzlů, mohou být nepřesné nebo přiřazeny ke špatným křižovatkám. Dobře to ilustrují veřejně dostupné sady dopravních sítí ve formátu TNTP a~jejich převody do formátu GMNS, z~nichž řada slouží ke studiu úlohy alokace dopravy (\emph{traffic assignment problem})~\cite{tntp,gmns}. Tyto sady popisují topologii a~parametry hran, kvalita a~úplnost souřadnic uzlů se ale síť od sítě liší. Formát GMNS ukládá ke každému uzlu jeho souřadnice a~u~úseků umožňuje uložit i~jejich tvar~\cite{gmnsspec}. Podle popisu datové sady GMNS Plus však u~některých sítí ve formátu TNTP chybějí informace o~uzlech nebo jiné části struktury sítě~\cite{gmns}.
+Plánování infrastruktury, odhady dopravní poptávky i~simulace provozu se opírají o~dopravní modely, které popisují silniční síť jako graf. Uzly grafu jsou křižovatky a~hrany silniční úseky s~údaji, jako je délka nebo kapacita. Pro vizualizaci výsledků, kontrolu konzistence dat, geografické dotazy nebo porovnání modelu s~mapovým podkladem však samotná topologie nestačí a~je potřeba znát i~polohu uzlů v~rovině. V~praxi s~tím ale bývají potíže. Souřadnice mohou u~části nebo u~všech uzlů chybět, mohou být nepřesné nebo přiřazené ke špatným křižovatkám. Dobře to ilustrují veřejně dostupné sady dopravních sítí ve formátu TNTP a~jejich převody do formátu GMNS, z~nichž řada slouží ke studiu úlohy alokace dopravy (\emph{traffic assignment problem})~\cite{tntp,gmns}. Tyto sady popisují topologii a~parametry hran, kvalita a~úplnost souřadnic uzlů se ale síť od sítě liší. Formát GMNS ukládá ke každému uzlu jeho souřadnice a~u~úseků umožňuje uložit i~jejich tvar~\cite{gmnsspec}. Podle popisu datové sady GMNS Plus však u~některých sítí ve formátu TNTP chybějí informace o~uzlech nebo jiné části struktury sítě~\cite{gmns}.
 
 Cílem práce je navrhnout a~ověřit postup, který souřadnice uzlů takové sítě doplní. Zadání připouští dvě cesty. Souřadnice lze vygenerovat tak, aby euklidovské vzdálenosti v~rovině co nejlépe odpovídaly délkám silničních úseků a~nejkratších cest, nebo je lze přiřadit, tedy určit, ke které křižovatce patří souřadnice známé z~jiného zdroje. Generování přitom vychází jen z~topologie sítě a~délek úseků a~souřadnice uzlů nepotřebuje. Tam, kde jsou geografické polohy k~dispozici, například v~sítích ve formátu GMNS, mohou posloužit jako reference pro ověření výsledku nebo jako známé souřadnice pro přiřazení. Prvním bodem zadání je seznámit se s~existujícími postupy pozicování uzlů grafů, zejména u~grafů podobných dopravním sítím. Tomu se věnuje tato teoretická část.
 
-Kapitola~\ref{chap:teorie} nejprve úlohu formálně definuje a~ukazuje, v~čem se dopravní sítě liší od obecných grafů (část~\ref{sec:definice}). Následuje rozdělení metod kreslení grafů do skupin (část~\ref{sec:taxonomie}) a~rozbor jednotlivých algoritmů včetně jejich matematické formulace a~výpočetní složitosti (část~\ref{sec:algoritmy}). Část~\ref{sec:kotvy} vysvětluje, proč bez známých souřadnic vzniká jen relativní mapa, jak ji porovnat s~referenčními souřadnicemi a~jak na ni navazuje přiřazení souřadnic ke křižovatkám. V~části~\ref{sec:obhajoba} metody porovnáváme z~pohledu dopravních sítí a~zdůvodňujeme postup, ze kterého vychází praktická část. Implementaci a~experimentům se kapitola nevěnuje.
+Kapitola~\ref{chap:teorie} nejprve úlohu formálně definuje a~ukazuje, v~čem se dopravní sítě liší od obecných grafů (část~\ref{sec:definice}). Následuje rozdělení metod kreslení grafů do skupin (část~\ref{sec:taxonomie}) a~rozbor jednotlivých algoritmů včetně jejich matematické formulace a~výpočetní složitosti (část~\ref{sec:algoritmy}). Část~\ref{sec:kotvy} vysvětluje, proč bez známých souřadnic vzniká jen relativní mapa, jak ji porovnat s~referenčními souřadnicemi a~jak na ni navazuje přiřazení souřadnic ke křižovatkám. V~části~\ref{sec:obhajoba} metody porovnáváme z~pohledu dopravních sítí, nejprve podle literatury a~pak experimentem na testovacích sítích, a~v~části~\ref{sec:zvolene} zdůvodňujeme dvě metody, ze kterých vychází praktická část. Podrobným popisem implementace se kapitola nezabývá.
 
 \chapter{Teoretický rozbor postupů pozicování uzlů grafů}
 \label{chap:teorie}
@@ -43,44 +50,42 @@ Kapitola~\ref{chap:teorie} nejprve úlohu formálně definuje a~ukazuje, v~čem 
 \subsection{Formální definice}
 \label{sec:formalni}
 
-Dopravní síť modelujeme jako souvislý neorientovaný graf $G = (V, E)$ s~množinou uzlů $V$, $|V| = n$, a~množinou hran $E$, $|E| = m$. Každá hrana $e = \{u, v\} \in E$ má kladnou reálnou délku $\ell(e) > 0$, která odpovídá délce silničního úseku. Vzdálenost $d_{ij}$ uzlů $i, j \in V$ je délka nejkratší cesty mezi nimi, tedy součet délek hran na této cestě, jak ji pro vážené grafy zavádějí i~Kamada a~Kawai~\cite{kamada1989}. Rozmístění uzlů v~rovině zapisujeme jako matici $X \in \mathbb{R}^{n \times 2}$, jejíž $i$-tý řádek $x_i$ je poloha uzlu $i$.
+Dopravní síť modelujeme jako souvislý neorientovaný graf $G = (V, E)$ s~množinou uzlů $V$, $|V| = n$, a~množinou hran $E$, $|E| = m$. Každá hrana $e = \{u, v\} \in E$ má kladnou reálnou délku $\ell(e) > 0$, která odpovídá délce silničního úseku. Úseky jsou ve vstupních datech orientované, poloha uzlů na směru jízdy ale nezávisí. Síť proto považujeme za neorientovanou: hrana existuje, vede-li úsek aspoň jedním směrem, a~její délka je kratší z~obou směrů. Vzdálenost $d_{ij}$ uzlů $i, j \in V$ je délka nejkratší cesty mezi nimi, tedy součet délek hran na této cestě, jak ji pro vážené grafy zavádějí i~Kamada a~Kawai~\cite{kamada1989}. Rozmístění uzlů v~rovině zapisujeme jako matici $X \in \mathbb{R}^{n \times 2}$, jejíž $i$-tý řádek $x_i$ je poloha uzlu $i$.
 
-Hledáme rozmístění $X$, v~němž euklidovské vzdálenosti $\lVert x_i - x_j \rVert$ co nejlépe aproximují grafové vzdálenosti $d_{ij}$. Kvalitu rozmístění měříme chybovou funkcí. Nejběžnější je \term{stres} (angl.\ \emph{stress})~\cite{kamada1989,gansner2005}
+Hledáme rozmístění $X$, v~němž euklidovské vzdálenosti $\lVert x_i - x_j \rVert$ co nejlépe aproximují grafové vzdálenosti $d_{ij}$. Kvalitu rozmístění měříme chybovou funkcí. Nejběžnější je \term{stres} (\emph{stress})~\cite{kamada1989,gansner2005}
 \begin{equation}
   \mathrm{stress}(X) = \sum_{i<j} w_{ij}\bigl(\lVert x_i - x_j \rVert - d_{ij}\bigr)^2,
   \qquad w_{ij} = d_{ij}^{-\alpha},
   \label{eq:stres}
 \end{equation}
-kde Kamada a~Kawai volí $\alpha = 2$ a~Cohen uvažuje i~$\alpha = 0$ a~$\alpha = 1$~\cite{cohen1997,gansner2005}. Stres~\eqref{eq:stres} se nezmění, když rozmístění posuneme, otočíme nebo zrcadlově převrátíme, a~proto metody, které pracují jen se vzdálenostmi, dávají \term{relativní mapu}, tedy rozmístění určené až na izometrii roviny~\cite{shang2003,gansner2005}. Shang et al.\ ji odlišují od absolutní mapy, pro niž jsou ve~dvou rozměrech potřeba alespoň tři \term{ukotvené uzly} (angl.\ \emph{anchors}) se známou polohou~\cite{shang2003}. V~naší úloze žádné ukotvené uzly nemáme, a~hledáme proto relativní mapu.
+kde Kamada a~Kawai volí $\alpha = 2$ a~Cohen uvažuje i~$\alpha = 0$ a~$\alpha = 1$~\cite{cohen1997,gansner2005}. V~práci používáme $\alpha = 2$, tedy váhy $w_{ij} = d_{ij}^{-2}$. Stres~\eqref{eq:stres} se nezmění, když rozmístění posuneme, otočíme nebo zrcadlově převrátíme, a~proto metody, které pracují jen se vzdálenostmi, dávají \term{relativní mapu}, tedy rozmístění určené až na izometrii roviny~\cite{shang2003,gansner2005}. Shang et al.\ ji odlišují od absolutní mapy, pro niž jsou ve~dvou rozměrech potřeba alespoň tři \term{ukotvené uzly} (\emph{anchors}) se známou polohou~\cite{shang2003}. V~naší úloze žádné ukotvené uzly nemáme, a~hledáme proto relativní mapu.
 
 \subsection{Specifika grafů dopravních sítí}
 
 Silniční sítě patří mezi \term{prostorové sítě}, tedy sítě vnořené do metrického prostoru, u~nichž má geometrická délka hran zásadní význam~\cite{barthelemy2011}. Pro volbu algoritmu pozicování jsou podstatné hlavně tři jejich vlastnosti.
 
-\paragraph{Řídkost a~omezený stupeň uzlů} Eppstein a~Goodrich při rozboru rozsáhlých silničních sítí upozorňují, že v~jedné křižovatce se nemůže stýkat libovolně mnoho silnic. Silniční síť je proto graf s~omezeným stupněm uzlů, a~tedy i~s~lineárním počtem hran, $m = \mathcal{O}(n)$~\cite{eppstein2008}. Hran je řádově méně než dvojic uzlů, kterých je $\Theta(n^2)$, takže algoritmus, jehož cena roste s~počtem hran, vyjde mnohem levněji než ten, který pracuje s~každou dvojicí.
+Eppstein a~Goodrich při rozboru rozsáhlých silničních sítí upozorňují, že v~jedné křižovatce se nemůže stýkat libovolně mnoho silnic. Silniční síť je proto graf s~omezeným stupněm uzlů, a~tedy i~s~lineárním počtem hran, $m = \mathcal{O}(n)$~\cite{eppstein2008}. Hran je řádově méně než dvojic uzlů, kterých je $\Theta(n^2)$, takže algoritmus, jehož cena roste s~počtem hran, vyjde mnohem levněji než ten, který pracuje s~každou dvojicí.
 
-\paragraph{Nerovinný charakter} Na první pohled by se mohlo zdát, že silniční síť je rovinný graf. Eppstein a~Goodrich ale dokládají, že rovinná není, protože se v~ní vyskytují mimoúrovňová křížení (nadjezdy, podjezdy a~tunely). Počet křížení podle jejich měření roste zhruba úměrně $\sqrt{n}$~\cite{eppstein2008}. Jak velký význam nerovinnosti přikládat, posuzují zdroje různě. Podle Eppsteina a~Goodriche nejsou silniční sítě ani téměř rovinné, kdežto Barthélemy považuje rovinnost za dobrou aproximaci, kterou narušují hlavně mosty~\cite{barthelemy2011}. Rovinnost je nanejvýš přibližná vlastnost a~záruky z~teorie rovinných grafů (část~\ref{sec:tutte}) nelze na dopravní sítě přenést beze změny.
+Na první pohled by se mohlo zdát, že silniční síť je rovinný graf. Eppstein a~Goodrich ale dokládají, že rovinná není, protože se v~ní vyskytují mimoúrovňová křížení (nadjezdy, podjezdy a~tunely). Počet křížení podle jejich měření roste zhruba úměrně $\sqrt{n}$~\cite{eppstein2008}. Jak velký význam nerovinnosti přikládat, posuzují zdroje různě. Podle Eppsteina a~Goodriche nejsou silniční sítě ani téměř rovinné~\cite{eppstein2008}, kdežto Barthélemy považuje rovinnost za dobrou aproximaci, kterou narušují hlavně mosty~\cite{barthelemy2011}. Rovinnost je nanejvýš přibližná vlastnost a~záruky z~teorie rovinných grafů (část~\ref{sec:tutte}) nelze na dopravní sítě přenést beze změny.
 
-\paragraph{Metrické ohodnocení a~velký průměr} Hrany mají reálné délky, takže vzdálenosti $d_{ij}$ jsou skutečné délky cest. Síť rozprostřená v~krajině je v~podstatě dvojrozměrná a~do roviny ji lze vnořit s~poměrně malým zkreslením. Brandes a~Pich dokládají, že metody založené na vzdálenostech fungují dobře u~grafů, jejichž vzdálenosti lze dobře zachytit v~nízké dimenzi, a~naopak selhávají u~grafů s~malým průměrem (tzv. \emph{small worlds}) a~u~grafů s~výrazně nerovnoměrnými stupni uzlů~\cite{brandes2009}. Vzhledem ke své přibližně dvojrozměrné povaze a~velkému průměru lze silniční sítě zařadit právě do první skupiny. Silnice ovšem nevedou vzdušnou čarou, takže nejkratší cesta po síti bývá delší než vzdušná vzdálenost. Nulového stresu proto v~rovině dosáhnout nelze a~při hodnocení výsledků s~tím musíme počítat.
+Hrany mají reálné délky, takže vzdálenosti $d_{ij}$ jsou skutečné délky cest. Síť rozprostřená v~krajině je v~podstatě dvojrozměrná a~do roviny ji lze vnořit s~poměrně malým zkreslením. Brandes a~Pich dokládají, že metody založené na vzdálenostech fungují dobře u~grafů, jejichž vzdálenosti lze dobře zachytit v~nízké dimenzi, a~naopak selhávají u~grafů s~malým průměrem (tzv. \emph{small worlds}) a~u~grafů s~výrazně nerovnoměrnými stupni uzlů~\cite{brandes2009}. Vzhledem ke své přibližně dvojrozměrné povaze a~velkému průměru lze silniční sítě zařadit právě do první skupiny. Silnice ovšem nevedou vzdušnou čarou, takže nejkratší cesta po síti bývá delší než vzdušná vzdálenost. Nulového stresu proto v~rovině dosáhnout nelze a~při hodnocení výsledků s~tím musíme počítat.
 
-\begin{important}
 Graf úlohy je tedy řídký (počet hran $\mathcal{O}(n)$), prostorový (hrany mají metrické délky) a~přibližně dvojrozměrný. Souřadnice uzlů přitom neznáme. Algoritmus proto musí (i) respektovat délky hran a~nejkratších cest, (ii) zvládnout sítě s~tisíci až miliony uzlů a~(iii) vystačit si se samotnou topologií a~délkami úseků.
-\end{important}
 
 \section{Taxonomie metod kreslení grafů}
 \label{sec:taxonomie}
 
-Postupy pro kreslení obecných neorientovaných grafů s~přímými hranami a~volnou polohou uzlů lze rozdělit do pěti skupin. Rozdělení vychází z~citované literatury a~z~toho, jaké kritérium která skupina optimalizuje.
+Postupy pro kreslení obecných neorientovaných grafů s~přímými hranami a~volnou polohou uzlů lze rozdělit do pěti skupin podle toho, jaké kritérium optimalizují:
 
 \begin{enumerate}
   \item \textbf{Silové (\emph{force-directed}) algoritmy} chápou graf jako fyzikální systém, v~němž se uzly navzájem odpuzují a~hrany přitahují uzly, které spojují. Typickým zástupcem je algoritmus Fruchtermana a~Reingolda~\cite{fruchterman1991}. Délky hran v~modelu přímo nevystupují.
   \item \textbf{Barycentrické a~spektrální metody} získávají souřadnice řešením lineární soustavy, případně vlastní úlohy. Patří sem Tutteovo barycentrické rozmístění~\cite{tutte1963}, Hallův kvadratický model~\cite{hall1970} a~jeho novější rozpracování pomocí vlastních vektorů Laplaciánu~\cite{koren2005}.
   \item \textbf{Metody založené na vzdálenostech (\emph{distance-based})} hledají rozmístění, v~němž euklidovské vzdálenosti odpovídají grafovým. Řadí se sem pružinový model Kamady a~Kawaie~\cite{kamada1989}, Cohenova práce o~zobrazení blízkosti~\cite{cohen1997}, klasické vícerozměrné škálování (MDS)~\cite{shang2003,brandes2009} a~minimalizace stresu majorizací~\cite{gansner2005,deleeuw1977} nebo stochastickým gradientním sestupem~\cite{zheng2019}.
-  \item \textbf{Škálovatelné aproximace} zlevňují vzdálenostní metody tím, že pracují jen se vzdálenostmi k~vybraným uzlům (pivotům) nebo s~řídkým modelem. Patří sem Landmark MDS a~PivotMDS~\cite{brandes2007} a~řídký stres~\cite{ortmann2017}.
+  \item \textbf{Škálovatelné aproximace} zlevňují vzdálenostní metody tím, že pracují jen se vzdálenostmi k~vybraným uzlům (pivotům) nebo s~řídkým modelem. Patří sem Landmark MDS a~Pivot~MDS~\cite{brandes2007} a~řídký stres~\cite{ortmann2017}.
   \item \textbf{Metody s~omezeními a~ukotvením} dovolují předepsat polohu uzlů nebo jejich vzájemné vztahy. Sem patří IPSep-CoLa~\cite{dwyer2006}, MDS-MAP s~transformací podle kotev~\cite{shang2003} a~v~jistém smyslu i~Tutteovo rozmístění s~pevným obvodem~\cite{tutte1963}. Ukotvení ale předpokládá známou polohu části uzlů, kterou v~naší úloze nemáme.
 \end{enumerate}
 
-Časové a~paměťové nároky jednotlivých přístupů, jak je uvádějí jejich zdroje, shrnuje tabulka~\ref{tab:slozitost}. Údaje pro Kamadu a~Kawaie a~pro Gansnera et al.\ platí pro plný stres, do kterého vstupují všechny dvojice uzlů, takže matice $L^{w}$ je hustá. U~řídkého stresu jde o~lokální aktualizace po uzlech, jak je používají Ortmann et al. Řádek se značkou~$^{\dagger}$ popisuje přímé řešení soustavy~\eqref{eq:majorizace} pro řídký model z~části~\ref{sec:skalovatelnost}. Symbol~$f$ v~něm značí počet nenulových prvků rozkladu řídké matice $L_{QQ}$ z~této části.
+Časové a~paměťové nároky jednotlivých přístupů, jak je uvádějí jejich zdroje, shrnuje tabulka~\ref{tab:slozitost}. Údaje pro Kamadu a~Kawaie a~pro Gansnera et al.\ platí pro plný stres, do kterého vstupují všechny dvojice uzlů, takže matice $L^{w}$ je hustá. U~řídkého stresu jde o~lokální aktualizace po uzlech, jak je používají Ortmann et al. Poslední řádek tabulky popisuje přímé řešení soustavy~\eqref{eq:majorizace} pro řídký model z~části~\ref{sec:skalovatelnost}. Symbol~$f$ v~něm značí počet nenulových prvků rozkladu řídké matice $L_{QQ}$ z~této části.
 
 \needspace{10\baselineskip}
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{3.8cm}>{\raggedright\arraybackslash}p{5.6cm}@{}}
@@ -95,18 +100,20 @@ Metoda & Kritérium & Složitost podle zdrojů \\
 \endhead
 \bottomrule
 \endfoot
+\bottomrule
+\addlinespace
+\multicolumn{3}{@{}p{12.6cm}@{}}{\small Poznámka: $n$ je počet uzlů, $m$ počet hran, $k$ počet pivotů, $T$ počet kroků.}\\
+\endlastfoot
 Fruchterman--Reingold~\cite{fruchterman1991} & rovnováha sil & $\mathcal{O}(n^2 + m)$ na iteraci \\
-Tutte, Hall~\cite{tutte1963,hall1970} & kvadratická energie & řešení lineární soustavy, resp.\ vlastní úlohy Laplaciánu \\
-Kamada--Kawai~\cite{kamada1989} & plný stres & předvýpočet vzdáleností $\mathcal{O}(n^3)$ Floydovým algoritmem, paměť $\mathcal{O}(n^2)^{\ddagger}$, minimalizace $\mathcal{O}(Tn)$ \\
-Klasické MDS~\cite{shang2003,brandes2009} & strain & $\mathcal{O}(n^3)$ \\
-Majorizace stresu~\cite{gansner2005} & plný stres (hustá $L^{w}$) & Choleského rozklad: $n^3/3$ předvýpočet a~$\mathcal{O}(n^2)$ na iteraci; CG: $n^2$ operací na násobení \\
-PivotMDS~\cite{brandes2007,ortmann2017} & strain (aproximace) & dodatečně $\mathcal{O}(kn + k^2 n)$ na dvojité centrování a~součin $C^{\top}C$, vzdálenosti $\mathcal{O}(k(m + n\log n))$ pro ohodnocený graf (Dijkstra), $\mathcal{O}(km)$ pro neohodnocený \\
-Stochastický gradientní sestup~\cite{zheng2019} & plný stres, bez monotónního poklesu & $\mathcal{O}(n^2)$ členů na iteraci, vzdálenosti $\mathcal{O}(n(m + n\log n))$ a~paměť $\mathcal{O}(n^2)$; u~řídkého modelu se prochází jen členy hran a~dvojic uzel--pivot \\
-Řídký stres~\cite{ortmann2017} & řídký stres, lokální aktualizace & $\mathcal{O}(kn + m)$ na iteraci, vzdálenosti $\mathcal{O}(k(m + n\log n))$, paměť $\mathcal{O}(kn)$ \\
-Řídký stres, přímé řešení soustavy$^{\dagger}$ & řídký stres, majorizace & řídký rozklad $L_{QQ}$ a~předvýpočet $\mathcal{O}(nk^2 + kf + k^3)$, iterace $\mathcal{O}(kn + f)$, paměť $\mathcal{O}(kn + f)$ \\
+\addlinespace Tutte, Hall~\cite{tutte1963,hall1970} & kvadratická energie & řešení lineární soustavy, resp.\ vlastní úlohy Laplaciánu \\
+\addlinespace Kamada--Kawai~\cite{kamada1989} & plný stres & předvýpočet vzdáleností $\mathcal{O}(n^3)$ Floydovým algoritmem, paměť $\mathcal{O}(n^2)$, minimalizace $\mathcal{O}(Tn)$ \\
+\addlinespace Klasické MDS~\cite{shang2003,brandes2009} & strain & $\mathcal{O}(n^3)$ \\
+\addlinespace Majorizace stresu~\cite{gansner2005} & plný stres (hustá $L^{w}$) & Choleského rozklad: $n^3/3$ předvýpočet a~$\mathcal{O}(n^2)$ na iteraci; CG: $n^2$ operací na násobení \\
+\addlinespace Pivot~MDS~\cite{brandes2007,ortmann2017} & strain (aproximace) & dodatečně $\mathcal{O}(kn + k^2 n)$ na dvojité centrování a~součin $C^{\top}C$, vzdálenosti $\mathcal{O}(k(m + n\log n))$ pro ohodnocený graf (Dijkstra), $\mathcal{O}(km)$ pro neohodnocený \\
+\addlinespace Stochastický gradientní sestup~\cite{zheng2019} & plný stres, bez monotónního poklesu & $\mathcal{O}(n^2)$ členů na iteraci, vzdálenosti $\mathcal{O}(n(m + n\log n))$ a~paměť $\mathcal{O}(n^2)$; u~řídkého modelu se prochází jen členy hran a~dvojic uzel--pivot \\
+\addlinespace Řídký stres~\cite{ortmann2017} & řídký stres, lokální aktualizace & $\mathcal{O}(kn + m)$ na iteraci, vzdálenosti $\mathcal{O}(k(m + n\log n))$, paměť $\mathcal{O}(kn)$ \\
+\addlinespace Řídký stres, přímé řešení soustavy (část~\ref{sec:skalovatelnost}) & řídký stres, majorizace & řídký rozklad $L_{QQ}$ a~předvýpočet $\mathcal{O}(nk^2 + kf + k^3)$, iterace $\mathcal{O}(kn + f)$, paměť $\mathcal{O}(kn + f)$ \\
 \end{longtable}
-
-{\small\noindent Poznámka: $n$ je počet uzlů, $m$ počet hran, $k$ počet pivotů, $T$ počet kroků; řádek označený~$^{\dagger}$ ze zdrojů nepochází, viz část~\ref{sec:skalovatelnost}; paměť označenou~$^{\ddagger}$ zdroj výslovně neuvádí, plyne z~uložení matice všech vzdáleností.\par}
 
 \section{Rozbor relevantních algoritmů}
 \label{sec:algoritmy}
@@ -118,18 +125,18 @@ Fruchterman a~Reingold modelují graf jako soustavu částic. Mezi všemi dvojic
   f_a(d) = \frac{d^2}{\rho}, \qquad f_r(d) = \frac{\rho^2}{d},
   \label{eq:fr}
 \end{equation}
-kde $\rho$ vyjadřuje optimální vzdálenost mezi uzly. Je úměrná $\sqrt{\text{plocha}/n}$ a~konstantu úměrnosti autoři určili experimentálně. Uzly se postupně posouvají ve~směru výslednice sil a~délku posunu omezuje \term{teplota}, která během výpočtu klesá. Odpudivé síly se vyhodnocují pro všechny dvojice uzlů, a~jedna iterace proto stojí $\mathcal{O}(n^2 + m)$. Autoři kvůli tomu navrhují i~mřížkovou variantu (\emph{grid-variant}), v~níž na uzel působí odpudivé síly jen od uzlů ze sousedních polí mřížky~\cite{fruchterman1991}.
+kde $\rho$ vyjadřuje optimální vzdálenost mezi uzly. Je úměrná $\sqrt{\text{plocha}/n}$ a~konstantu úměrnosti autoři určili experimentálně. Uzly se postupně posouvají ve~směru výslednice sil a~délku posunu omezuje \term{teplota}, horní mez posunu uzlu v~jedné iteraci, která během výpočtu klesá. Odpudivé síly se vyhodnocují pro všechny dvojice uzlů, a~jedna iterace proto stojí $\mathcal{O}(n^2 + m)$. Autoři kvůli tomu navrhují i~mřížkovou variantu (\emph{grid-variant}), v~níž na uzel působí odpudivé síly jen od uzlů ze sousedních polí mřížky~\cite{fruchterman1991}.
 
 Pro dopravní sítě je problém, že se algoritmus snaží o~stejnou vzdálenost všech spojených uzlů a~délky hran $\ell(e)$ vůbec nepoužívá. Odpudivé síly působí v~celém grafu, takže chování algoritmu nelze svázat s~metrickými vzdálenostmi. K~věrné geometrické rekonstrukci polohy uzlů silové metody samy nestačí. Kvadratická cena iterace přitom není vlastností silových metod obecně. Podle Ortmanna et al.\ stojí nejlépe škálovatelné metody na víceúrovňových (\emph{multi-level}) technikách a~aproximace odpudivých sil podle Barnese a~Huta, která sčítá jen část členů, snižuje například u~modelu maxent-stres cenu iterace z~$\mathcal{O}(n^2)$ na $\mathcal{O}(m + n\log n)$~\cite{ortmann2017}. Zheng et al.\ ale namítají, že stejné zacházení se všemi dalekodosahovými silami grafovým vzdálenostem neodpovídá a~že jejich relativní síla závisí na dalším parametru, který může výsledné rozmístění výrazně ovlivnit~\cite{zheng2019}. Hlavní námitkou proti silovým metodám tedy není cena iterace, ale to, že délky hran nevyužívají. Brandes a~Pich k~tomu poznamenávají, že má-li rozmístění co nejlépe vystihnout vzdálenosti, má se jejich reprezentace modelovat přímo v~účelové funkci~\cite{brandes2009}.
 
 \subsection{Barycentrické a~spektrální metody}
 \label{sec:tutte}
 
-\paragraph{Tutteovo barycentrické rozmístění} Tutte~\cite{tutte1963} ukazuje, že \emph{nodálně 3-souvislý} rovinný graf lze nakreslit bez křížení hran pouhým řešením lineární soustavy. Uzly vybraného obvodového polygonu se umístí do vrcholů konvexního mnohoúhelníku ve~stejném cyklickém pořadí a~každý další uzel $v_i$ se položí do těžiště svých sousedů. Označme $C_{ij}$ prvky matice, která má na diagonále stupně uzlů a~mimo diagonálu záporný počet hran mezi uzly. Souřadnice vnitřních uzlů jsou pak jednoznačným řešením soustav $\sum_j C_{ij}x_j = 0$ a~$\sum_j C_{ij}y_j = 0$ pro $i > n_0$, kde $n_0$ je počet pevně umístěných obvodových uzlů. Regularitu soustavy Tutte dokazuje přes determinant redukované matice. Ten se rovná počtu koster grafu, který vznikne ztotožněním uzlů obvodu, a~u~souvislého grafu je proto nenulový~\cite{tutte1963}.
+Tutte~\cite{tutte1963} ukazuje, že \emph{nodálně 3-souvislý} rovinný graf lze nakreslit bez křížení hran pouhým řešením lineární soustavy. Uzly vybraného obvodového polygonu se umístí do vrcholů konvexního mnohoúhelníku ve~stejném cyklickém pořadí a~každý další uzel $v_i$ se položí do těžiště svých sousedů. Označme $C_{ij}$ prvky matice, která má na diagonále stupně uzlů a~mimo diagonálu záporný počet hran mezi uzly. Souřadnice vnitřních uzlů jsou pak jednoznačným řešením soustav $\sum_j C_{ij}x_j = 0$ a~$\sum_j C_{ij}y_j = 0$ pro $i > n_0$, kde $n_0$ je počet pevně umístěných obvodových uzlů. Regularitu soustavy Tutte dokazuje přes determinant redukované matice. Ten se rovná počtu koster grafu, který vznikne ztotožněním uzlů obvodu, a~u~souvislého grafu je proto nenulový~\cite{tutte1963}.
 
-Tutteova metoda zaručuje, že se hrany neprotínají, a~v~jádru jde o~\term{Dirichletovu úlohu} s~pevně danou hranicí. Polohu obvodových uzlů ale volíme, nejde tedy o~známé souřadnice. Přímo na dopravní sítě ji přesto použít nelze. Silniční graf není rovinný~\cite{eppstein2008} a~obvykle není ani nodálně 3-souvislý. Uzly stupně~2, tedy průběžné body silnic, by nevadily, protože Tutteova definice nodální 3-souvislosti hrany rozdělené takovými uzly připouští~\cite{tutte1963}. Překážkou jsou slepé ulice. Soused uzlu stupně~1 je artikulace, takže graf není ani 2-souvislý. Přestože se Eppstein a~Goodrich souvislostí sítí nezabývají, existence slepých ulic z~povahy věci vylučuje nodální 3-souvislost. Záruka rozmístění bez křížení pak neplatí. Metoda navíc nebere ohled na délky hran, všechny hrany působí stejně a~výsledné rozmístění bývá pro geometrickou rekonstrukci příliš \uv{smrštěné} ke středu.
+Tutteova metoda zaručuje, že se hrany neprotínají~\cite{tutte1963}, a~v~jádru jde o~\term{Dirichletovu úlohu} s~pevně danou hranicí. Polohu obvodových uzlů ale volíme, nejde tedy o~známé souřadnice. Přímo na dopravní sítě ji přesto použít nelze. Silniční graf není rovinný~\cite{eppstein2008} a~obvykle není ani nodálně 3-souvislý. Uzly stupně~2, tedy průběžné body silnic, by nevadily, protože Tutteova definice nodální 3-souvislosti hrany rozdělené takovými uzly připouští~\cite{tutte1963}. Překážkou jsou slepé ulice. Soused uzlu stupně~1 je artikulace, takže graf není ani 2-souvislý. Přestože se Eppstein a~Goodrich souvislostí sítí nezabývají, existence slepých ulic z~povahy věci vylučuje nodální 3-souvislost. Záruka rozmístění bez křížení pak neplatí. Metoda navíc nebere ohled na délky hran, všechny hrany působí stejně a~výsledné rozmístění bývá pro geometrickou rekonstrukci příliš \uv{smrštěné} ke středu.
 
-\paragraph{Hallův kvadratický model} Hall~\cite{hall1970} formuluje rozmístění jako minimalizaci kvadratické energie
+Hall~\cite{hall1970} formuluje rozmístění jako minimalizaci kvadratické energie
 \begin{equation}
   \tfrac{1}{2}\sum_{i,j} a_{ij}\,(x_i - x_j)^2 = x^{\top} L x,
   \label{eq:hall}
@@ -153,7 +160,7 @@ Pro váženou síť je princip použitelný přímo, protože vzdálenost je def
 
 Funkce~\eqref{eq:stres} pochází z~vícerozměrného škálování (MDS) a~ve~statistice je známa právě jako \term{stres}~\cite{brandes2009}. Podle Gansnera et al.\ se pro $\alpha = 0$ objevila v~MDS už dříve, a~to i~při kreslení grafů, a~volba $w_{ij} = d_{ij}^{-2}$ ve~většině případů dává nejlepší rozmístění~\cite{gansner2005}. Váhový exponent určuje, jak se posuzují chyby u~krátkých a~dlouhých vzdáleností. Při $\alpha = 0$ mají všechny dvojice stejnou váhu, takže převládne absolutní chyba velkých vzdáleností. Při $\alpha = 2$ se chyba měří relativně k~cílové vzdálenosti a~krátké vzdálenosti dostanou větší váhu. Naznačují to i~experimenty Brandese a~Piche. U~dvou z~testovaných grafů pomohly váhy $d_{ij}^{-2}$ ukázat lokální struktury, které nevážené nebo klasické škálování skrývá, u~pravidelných grafů ale autoři zlepšení nepozorovali~\cite{brandes2009}.
 
-\paragraph{Klasické škálování} Zcela odlišně postupuje \term{klasické škálování}, které má analytické řešení. Nechť $D^{(2)}$ je matice čtverců vzdáleností a~$J_n = I_n - \tfrac{1}{n}\mathbf{1}_n\mathbf{1}_n^{\top}$ centrovací matice. Dvojitým centrováním vznikne matice pseudoskalárních součinů
+Zcela odlišně postupuje \term{klasické škálování}, které má analytické řešení. Nechť $D^{(2)}$ je matice čtverců vzdáleností a~$J_n = I_n - \tfrac{1}{n}\mathbf{1}_n\mathbf{1}_n^{\top}$ centrovací matice. Dvojitým centrováním vznikne matice pseudoskalárních součinů
 \begin{equation}
   B = -\tfrac{1}{2}\, J_n D^{(2)} J_n,
   \label{eq:B}
@@ -183,13 +190,11 @@ kde $\operatorname{inv}(x) = 1/x$ pro $x \neq 0$ a~$\operatorname{inv}(0) = 0$~\
 \end{equation}
 která se řeší pro každou souřadnicovou osu zvlášť.
 
-\begin{important}
 Majorizace zaručuje, že $\mathrm{stress}(X^{(t+1)}) < \mathrm{stress}(X^{(t)})$, dokud výpočet nedojde do pevného bodu. Pokles stresu je \emph{monotónní}. Nalezený stacionární bod ale nemusí být globálním minimem. Gansner et al.\ uvádějí jen monotónní pokles a~lepší chování než u~Kamady a~Kawaie, globální minimum nezaručují~\cite{gansner2005}. Brandes a~Pich považují lokální minima za vážný problém distance scalingu~\cite{brandes2009}.
-\end{important}
 
-Matice $L^{w}$ je pozitivně semidefinitní a~její nulový prostor je jednorozměrný, tvořený konstantními vektory, což odpovídá tomu, že posunutí stres nemění. Gansner et al.\ proto doporučují zafixovat polohu jednoho uzlu ($X_1 = 0$). Nejde o~známou polohu, jen o~volbu počátku souřadnic. Po odstranění příslušného řádku a~sloupce je matice ostře diagonálně dominantní, a~tedy pozitivně definitní, takže soustavu lze řešit Choleského rozkladem nebo metodou sdružených gradientů~\cite{gansner2005}. Choleského rozklad potřebuje $n^3/3$ operací na předvýpočet a~$\mathcal{O}(n^2)$ na iteraci. Metoda sdružených gradientů se bez předvýpočtu obejde a~jedno násobení maticí stojí $n^2$ operací. Tato čísla platí pro plný stres s~hustou maticí $L^{w}$. U~řídkého modelu má matice zvláštní strukturu, kterou lze využít jiným způsobem řešení (část~\ref{sec:skalovatelnost}). V~experimentech autorů byla majorizace soustavně rychlejší než optimalizace Kamady a~Kawaie a~většinou dosáhla srovnatelného stresu. Kamada--Kawai byl občas o~málo lepší (obr.~2 v~článku~\cite{gansner2005}), majorizace občas výrazně lepší (tamtéž, obr.~3). Rychlost autoři zčásti připisují optimalizovaným knihovnám pro maticové operace. Bez nich byl Kamada--Kawai někdy o~málo rychlejší, s~rostoucí velikostí grafu se ale výhoda přesunula k~majorizaci. Kromě globální verze popisují i~lokální, která posouvá vždy jeden uzel. Je jednoduchá a~nepotřebuje řešič soustav, sami ji ale v~praxi nepoužili.
+Matice $L^{w}$ je pozitivně semidefinitní a~její nulový prostor tvoří konstantní vektory, protože posunutí stres nemění. Gansner et al.\ proto doporučují zafixovat polohu jednoho uzlu ($X_1 = 0$), což je jen volba počátku souřadnic, ne známá poloha. Po odstranění příslušného řádku a~sloupce je matice pozitivně definitní a~soustavu lze řešit Choleského rozkladem ($n^3/3$ operací předem a~$\mathcal{O}(n^2)$ na iteraci) nebo metodou sdružených gradientů ($n^2$ operací na jedno násobení maticí)~\cite{gansner2005}. Tato čísla platí pro plný stres s~hustou maticí $L^{w}$, u~řídkého modelu lze využít jeho strukturu (část~\ref{sec:skalovatelnost}). Autoři popisují i~lokální verzi, která posouvá vždy jeden uzel a~nepotřebuje řešič soustav. V~jejich experimentech dosáhla majorizace většinou srovnatelného stresu jako optimalizace Kamady a~Kawaie a~s~rostoucí velikostí grafu byla rychlejší~\cite{gansner2005}.
 
-Majorizace funguje pro \emph{libovolné nezáporné váhy} $w_{ij}$~\cite{brandes2009}. De Leeuw kromě nezápornosti vah předpokládá ještě souvislost grafu nenulových vah~\cite{deleeuw1977}. Právě díky tomu lze použít řídké modely, v~nichž část dvojic uzlů do stresu vůbec nevstupuje. Podle Gansnera et al.\ jde u~majorizace o~přímočarou úpravu, kdežto s~postupem Kamady a~Kawaie je minimalizace řídkého stresu bez velmi dobré inicializace prakticky nemožná~\cite{gansner2005}.
+Majorizace funguje pro libovolné nezáporné váhy $w_{ij}$~\cite{brandes2009}, pokud je graf nenulových vah souvislý~\cite{deleeuw1977}. Lze ji proto použít i~na řídké modely, v~nichž část dvojic uzlů do stresu vůbec nevstupuje. Podle Gansnera et al.\ je taková úprava u~majorizace přímočará, kdežto s~postupem Kamady a~Kawaie je minimalizace řídkého stresu bez velmi dobré inicializace prakticky nemožná~\cite{gansner2005}.
 
 \subsection{Stochastický gradientní sestup}
 \label{sec:sgd}
@@ -200,37 +205,36 @@ Zheng, Pawar a~Goodman minimalizují stres~\eqref{eq:stres} stochastickým gradi
   r = \frac{\lVert x_i - x_j\rVert - d_{ij}}{2}\,\frac{x_i - x_j}{\lVert x_i - x_j\rVert}, \qquad
   \mu = \min\{w_{ij}\eta,\,1\},
 \end{gather*}
-kde $\eta$ je délka kroku, která se během výpočtu zmenšuje. Pro $\mu = 1$ je příslušný člen stresu splněn přesně. Díky horní mezi $\mu \le 1$ lze začínat s~velkými kroky, což je podle autorů důležité pro únik z~lokálních minim. Během jedné iterace se všechny dvojice zpracují jednou, v~náhodném pořadí. Délka kroku klesá exponenciálně od $\eta_{\max} = 1/w_{\min}$ do $\eta_{\min} = \varepsilon/w_{\max}$. Při pevném počtu iterací autoři volí 15 iterací a~$\varepsilon = 0{,}1$. Ve variantě se zaručenou konvergencí ke stacionárnímu bodu rozloží exponenciální pokles do 30 iterací a~jakmile horní mez $\mu \le 1$ přestane krok omezovat, přejdou na pokles úměrný $1/t$. Žíhání kroku sami označují za nejvíce heuristickou a~na datech závislou část metody~\cite{zheng2019}.
+kde $\eta$ je délka kroku. Ta během výpočtu exponenciálně klesá od $\eta_{\max} = 1/w_{\min}$ do $\eta_{\min} = \varepsilon/w_{\max}$. Autoři volí 15 iterací a~$\varepsilon = 0{,}1$. Pro $\mu = 1$ je příslušný člen stresu splněn přesně a~horní mez $\mu \le 1$ dovoluje začínat s~velkými kroky, což podle autorů pomáhá uniknout z~lokálních minim. V~každé iteraci se všechny dvojice zpracují jednou, v~náhodném pořadí. Žíhání kroku sami označují za nejvíce heuristickou část metody~\cite{zheng2019}.
 
-Na 243 grafech z~kolekce SuiteSparse s~nejvýše 1000 uzly dosahuje SGD podle autorů nižšího stresu než majorizace, a~to stabilněji. Obě metody přitom začínají z~náhodných poloh uzlů v~jednotkovém čtverci, tedy bez promyšlené inicializace. Majorizace v~jejich experimentech častěji uvízla v~lokálním minimu a~ke konvergenci potřebovala v~průměru 237 iterací, zatímco SGD 106. Jedna iterace majorizace s~Choleského rozkladem je sice asi o~40~\% rychlejší, samotný rozklad ale podle jejich počtu vyžaduje $n^3/6$ kroků, z~nichž každý je násobení a~odečtení. To odpovídá asi $n^3/3$ operacím jako u~Gansnera et al.~\cite{gansner2005}, a~v~celkovém čase tak vychází lépe SGD~\cite{zheng2019}. Stejně dopadly i~podrobné časové průběhy stresu na osmi vybraných grafech, z~nichž většina má přes 1000 uzlů a~největší téměř 5000~\cite{zheng2019}. Majorizace dala nižší stres jen u~jednoho z~testovaných grafů a~obě metody měly potíže s~dlouhými grafy, které se mohou \uv{zkroutit}. Časová srovnání se týkají neohodnocených grafů.
+Na 243 grafech z~kolekce SuiteSparse s~nejvýše 1000 uzly a~při náhodné inicializaci obou metod dosahuje SGD podle autorů nižšího stresu než majorizace, stabilněji a~v~kratším čase. Časová srovnání se týkají neohodnocených grafů~\cite{zheng2019}. SGD má ale i~slabiny. Pokles stresu není monotónní, takže nelze použít Gansnerovo kritérium zastavení, konvergence je zaručena jen ke stacionárnímu bodu a~kvůli náhodnému pořadí dvojic není výpočet deterministický. Protože se vždy zpracovává jen jedna dvojice, lze naopak snadno přidávat další omezení~\cite{zheng2019}.
 
-SGD má ale i~slabiny. Pokles stresu není monotónní, takže nelze použít Gansnerovo kritérium zastavení, a~autoři místo něj sledují největší posun uzlu v~poslední iteraci. Konvergence je zaručena jen ke stacionárnímu bodu, ne ke globálnímu minimu, a~kvůli náhodnému pořadí není výpočet deterministický~\cite{zheng2019}. Protože se vždy zpracovává jen jedna dvojice, lze podle autorů snadno přidávat omezení. Vybraný uzel lze například zdůraznit nekonečnými vahami jeho dvojic, u~majorizace by to ale vedlo k~uváznutí. Stejně snadno lze přidat i~další omezení známá z~dřívější Dwyerovy práce, kterou autoři citují.
+Na rozsáhlé grafy autoři SGD aplikují v~řídkém modelu Ortmanna et al. V~každé iteraci tak procházejí jen dvojice tvořené hranami a~dvojice uzel--pivot s~upravenými váhami. Pivoty vybírají strategií max/min random sp a~začínají z~náhodného rozmístění, ne z~Pivot~MDS~\cite{zheng2019}.
 
-Na rozsáhlé grafy autoři SGD aplikují v~řídkém modelu Ortmanna et al. V~každé iteraci tak procházejí jen dvojice tvořené hranami a~dvojice uzel--pivot s~upravenými váhami. Pivoty vybírají strategií max/min random sp a~začínají z~náhodného rozmístění, ne z~PivotMDS. Mezi ukázkami je i~silniční síť Lucemburska (114\,599 uzlů) s~délkami cest odvozenými z~původního rozmístění. U~ní ale ukazují jen výsledné rozmístění a~stres s~majorizací nesrovnávají~\cite{zheng2019}. Při srovnání na řídkém modelu si všímají, že u~grafu 3elt se výsledky lokální majorizace zhoršují, jakmile počet pivotů přesáhne zhruba 100, a~připisují to většímu počtu lokálních minim~\cite{zheng2019}.
+Börsig, Brandes a~Pasztor ale upozorňují, že převaha SGD byla naměřena při náhodné inicializaci obou metod~\cite{borsig2020}, která podle Brandese a~Piche majorizaci zavádí do špatných lokálních minim~\cite{brandes2009}. Jakmile se majorizace inicializuje klasickým škálováním, liší se stres obou metod jen zhruba o~$\pm 1$~\% a~to, která vyjde lépe, závisí na grafu. Hlavní přednost SGD proto vidí v~nezávislosti na inicializaci, ne v~lepším rozmístění~\cite{borsig2020}.
 
-Závěry o~kvalitě nalezeného minima ale nejsou jednoznačné. Börsig, Brandes a~Pasztor tvrzení Zhenga et al.\ ověřili vlastními experimenty. Upozorňují, že převaha SGD byla naměřena při náhodné inicializaci obou metod, o~které se už dříve vědělo, že majorizaci zavádí do špatných lokálních minim~\cite{borsig2020,brandes2009}. Při náhodné inicializaci vychází SGD i~v~jejich experimentech s~výrazně nižším stresem. Jakmile se ale majorizace inicializuje klasickým škálováním, rozdíl ve výsledném stresu prakticky zmizí. Na širší sadě grafů z~kolekce SuiteSparse se stres SGD a~majorizace inicializované klasickým škálováním liší zhruba o~$\pm 1$~\% a~to, která metoda vyjde lépe, závisí na grafu. Výsledek SGD přitom na inicializaci téměř nezávisí. Majorizaci stačí jako inicializace i~několik iterací SGD. Pak už ve špatném lokálním minimu neuvízne a~po zhruba sedmi iteracích SGD dává dokonce o~něco lepší rozmístění než po inicializaci klasickým škálováním. Hlavní přednost SGD proto autoři vidí v~nezávislosti na inicializaci, ne v~lepším rozmístění. Doby výpočtu neporovnávají, protože obě metody provádějí v~podstatě stejné operace, jen v~jiném pořadí. SGD je podle nich snáze paralelizovatelný~\cite{borsig2020}.
+\subsection{Pivot~MDS}
+\label{sec:pivotmds}
 
-\subsection{Škálovatelné varianty: PivotMDS a~řídký stres}
-\label{sec:skalovatelnost}
-
-Na rozsáhlých sítích brání použití plného stresu hlavně to, že potřebuje všech $n^2$ vzdáleností a~má kvadratické až kubické nároky. Silniční sítě mají řádově tisíce až miliony uzlů, a~bez aproximace se proto nelze obejít.
-
-\paragraph{PivotMDS} Brandes a~Pich~\cite{brandes2007} zavádějí metodu \term{Pivot MDS} (dále PivotMDS). Vybere se $k \ll n$ \emph{pivotů} $p_1,\dots,p_k \in V$ a~spočtou se jen vzdálenosti $d_{ip_j}$ každého uzlu $i$ k~pivotům. Dvojitým centrováním z~nich vznikne obdélníková matice $C \in \mathbb{R}^{n\times k}$ s~prvky
+Na rozsáhlých sítích brání použití plného stresu hlavně to, že potřebuje všech $n^2$ vzdáleností a~má kvadratické až kubické nároky. Silniční sítě mají řádově tisíce až miliony uzlů, a~bez aproximace se proto nelze obejít. Jednou z~aproximací je metoda \term{Pivot MDS}, kterou zavádějí Brandes a~Pich~\cite{brandes2007}. Vybere se $k \ll n$ \emph{pivotů} $p_1,\dots,p_k \in V$ a~spočtou se jen vzdálenosti $d_{ip_j}$ každého uzlu $i$ k~pivotům. Dvojitým centrováním z~nich vznikne obdélníková matice $C \in \mathbb{R}^{n\times k}$ s~prvky
 \begin{equation}
   c_{ij} = -\tfrac{1}{2}\Bigl(d_{ip_j}^2 - \tfrac{1}{n}\sum_{r=1}^{n}d_{rp_j}^2 - \tfrac{1}{k}\sum_{q=1}^{k}d_{ip_q}^2 + \tfrac{1}{nk}\sum_{r=1}^{n}\sum_{q=1}^{k}d_{rp_q}^2\Bigr).
   \label{eq:C}
 \end{equation}
-Levé singulární vektory matice $C$, tedy vlastní vektory $CC^{\top}$, aproximují vlastní vektory matice $B$ z~rovnice~\eqref{eq:B}. Mocninnou iteraci stačí provádět na malé matici $C^{\top}C \in \mathbb{R}^{k\times k}$. Až na dvojité centrování a~součin $C^{\top}C$, které stojí $\mathcal{O}(kn + k^2 n)$, je tak výpočet prakticky stejně levný jako u~Landmark MDS~\cite{brandes2007}. Pro výběr pivotů se nejlépe osvědčila strategie \emph{maxmin}, v~níž je každým dalším pivotem uzel nejvzdálenější od dosud vybraných. PivotMDS s~ní vychází lépe než s~náhodnými pivoty~\cite{brandes2009}. Brandes a~Pich také dokládají, že klasické škálování dává před minimalizací stresu velmi dobrou a~reprodukovatelnou počáteční konfiguraci. Rozptyl výsledného stresu je při ní téměř vždy zanedbatelný, kdežto u~ostatních testovaných inicializací (náhodné, silových a~vnoření do vysoké dimenze HDE) je velký~\cite{brandes2009}. Na počáteční konfiguraci zásadně závisí, do kterého lokálního minima majorizace dojde.
+Levé singulární vektory matice $C$, tedy vlastní vektory $CC^{\top}$, aproximují vlastní vektory matice $B$ z~rovnice~\eqref{eq:B}. Mocninnou iteraci stačí provádět na malé matici $C^{\top}C \in \mathbb{R}^{k\times k}$. Až na dvojité centrování a~součin $C^{\top}C$, které stojí $\mathcal{O}(kn + k^2 n)$, je tak výpočet prakticky stejně levný jako u~Landmark MDS~\cite{brandes2007}. Pro výběr pivotů se nejlépe osvědčila strategie \emph{maxmin}, v~níž je každým dalším pivotem uzel nejvzdálenější od dosud vybraných. Pivot~MDS s~ní vychází lépe než s~náhodnými pivoty~\cite{brandes2009}. Brandes a~Pich také dokládají, že klasické škálování dává před minimalizací stresu velmi dobrou a~reprodukovatelnou počáteční konfiguraci. Rozptyl výsledného stresu je při ní téměř vždy zanedbatelný, kdežto u~ostatních testovaných inicializací (náhodné, silových a~vnoření do vysoké dimenze HDE) je velký~\cite{brandes2009}. Na počáteční konfiguraci zásadně závisí, do kterého lokálního minima majorizace dojde.
 
-Souřadnice $x = Cv_1$, $y = Cv_2$ vycházejí z~vlastních vektorů, které jsou určeny jen směrem, takže jejich měřítko z~délek $d_{ij}$ neplyne. Stres~\eqref{eq:stres} přitom na měřítku závisí. Brandes a~Pich počáteční rozmístění před minimalizací škálují tak, aby $\sum_{i,j}\lVert x_i - x_j\rVert = \sum_{i,j} d_{ij}$~\cite{brandes2009}. Ortmann et al.\ ve svém algoritmu také začínají rozmístěním z~PivotMDS. Před minimalizací řídkého stresu ho přeškálují tak, aby součet délek hran v~rozmístění odpovídal součtu délek hran grafu, tj.\ $\sum_{\{i,j\}\in E}\lVert x_i - x_j\rVert = \sum_{e\in E}\ell(e)$, a~při srovnávání metod ještě každé rozmístění optimálně přeškálují, protože stres na měřítku závisí~\cite{ortmann2017}. Zde navrhujeme jiné kritérium. Počáteční rozmístění přeškálujeme koeficientem $\gamma$, který minimalizuje stres přes dvojice uzel--pivot. Pro $w_{ij} = d_{ij}^{-2}$ platí $w_{ij}(\gamma\lVert x_i - x_j\rVert - d_{ij})^2 = (\gamma\lVert x_i - x_j\rVert/d_{ij} - 1)^2$ a~z~nulové derivace podle $\gamma$ tak dostáváme
+Souřadnice $x = Cv_1$, $y = Cv_2$ vycházejí z~vlastních vektorů, které jsou určeny jen směrem, takže jejich měřítko z~délek $d_{ij}$ neplyne. Stres~\eqref{eq:stres} přitom na měřítku závisí. Brandes a~Pich počáteční rozmístění před minimalizací škálují tak, aby $\sum_{i,j}\lVert x_i - x_j\rVert = \sum_{i,j} d_{ij}$~\cite{brandes2009}. Ortmann et al.\ ve svém algoritmu také začínají rozmístěním z~Pivot~MDS. Před minimalizací řídkého stresu ho přeškálují tak, aby součet délek hran v~rozmístění odpovídal součtu délek hran grafu, tj.\ $\sum_{\{i,j\}\in E}\lVert x_i - x_j\rVert = \sum_{e\in E}\ell(e)$, a~při srovnávání metod ještě každé rozmístění optimálně přeškálují, protože stres na měřítku závisí~\cite{ortmann2017}. Zde navrhujeme jiné kritérium. Počáteční rozmístění přeškálujeme koeficientem $\gamma$, který minimalizuje stres přes dvojice uzel--pivot. Pro $w_{ij} = d_{ij}^{-2}$ platí $w_{ij}(\gamma\lVert x_i - x_j\rVert - d_{ij})^2 = (\gamma\lVert x_i - x_j\rVert/d_{ij} - 1)^2$ a~z~nulové derivace podle $\gamma$ tak dostáváme
 \[
   \gamma = \frac{\sum \lVert x_i - x_j\rVert/d_{ij}}{\sum \bigl(\lVert x_i - x_j\rVert/d_{ij}\bigr)^2}.
 \]
-Citované zdroje~\cite{brandes2009,ortmann2017} přitom používají jiné škálování.
+Brandes a~Pich~\cite{brandes2009} i~Ortmann et al.~\cite{ortmann2017} přitom škálují jinak.
 
-\paragraph{Landmark MDS} Podle Brandese a~Piche má PivotMDS nejblíže k~metodě Landmark MDS (LMDS), která také aproximuje výsledek klasického MDS. Několik položek se v~ní označí jako \emph{landmarky} a~vlastní rozklad se provede jen na dvojitě centrované matici čtverců vzdáleností mezi nimi. Polohy ostatních položek se pak určí jako lineární kombinace poloh landmarků, tedy jako vážený barycentr s~vahami odvozenými z~původních vzdáleností. Pro výběr landmarků se podle autorů dobře osvědčila strategie maxmin~\cite{brandes2007}. LMDS zde popisujeme podle Brandese a~Piche.
+Metodě Pivot~MDS se podle Brandese a~Piche nejvíce podobá Landmark MDS (LMDS), která také aproximuje výsledek klasického MDS. Několik položek se v~ní označí jako \emph{landmarky} a~vlastní rozklad se provede jen na dvojitě centrované matici čtverců vzdáleností mezi nimi. Polohy ostatních položek se pak určí jako lineární kombinace poloh landmarků, tedy jako vážený barycentr s~vahami odvozenými z~původních vzdáleností. Pro výběr landmarků se podle autorů dobře osvědčila strategie maxmin~\cite{brandes2007}.
 
-\paragraph{Řídký stres} Ortmann, Klimenta a~Brandes~\cite{ortmann2017} navrhují model, v~němž se do stresu započítávají jen dvojice uzlů spojené hranou a~dvojice uzlů s~pivoty $P \subset V$:
+\subsection{Řídký stres}
+\label{sec:skalovatelnost}
+
+Ortmann, Klimenta a~Brandes~\cite{ortmann2017} navrhují model \term{řídkého stresu} (\emph{sparse stress}), v~němž se do stresu započítávají jen dvojice uzlů spojené hranou a~dvojice uzlů s~pivoty $P \subset V$:
 \begin{equation}
   \mathrm{stress}_P(X) = \sum_{\{i,j\}\in E} w_{ij}\bigl(\lVert x_i - x_j\rVert - d_{ij}\bigr)^2
   + \sum_{i\in V}\ \sum_{p\in P\setminus (N(i)\cup\{i\})} w'_{ip}\bigl(\lVert x_i - x_p\rVert - d_{ip}\bigr)^2,
@@ -240,9 +244,9 @@ kde $N(i)$ je množina sousedů uzlu $i$, podmínka $p \ne i$ vylučuje dvojici 
 
 Pro $k = n$ jsou pivoty všechny uzly a~model~\eqref{eq:sparse} splývá s~plným stresem~\eqref{eq:stres}, jak uvádějí i~Ortmann et al.~\cite{ortmann2017}. Pro přesnou shodu obou modelů je však nutné zvolit váhy $d_{ij}^{-2}$ (tj.\ $s = 1$) a~každou dvojici uzlů započítat jen jednou, ne zvlášť jako $(i,p)$ a~jako $(p,i)$. Pak se ale vracejí nároky $\Theta(n^2)$ na vzdálenosti, paměť i~iteraci, takže taková volba se hodí jen pro malé sítě nebo pro ověření, jak přesná je řídká aproximace.
 
-Pro dopravní sítě je důležité, že si model z~plného stresu ponechává dvě věci: vazby podél hran, které zachovávají lokální metriku, a~vazby ke vzdáleným pivotům, které zachovávají globální tvar. Řídký model lze minimalizovat i~majorizací podle~\eqref{eq:majorizace} s~váhami $w_{ij} = d_{ij}^{-2}$ podle~\cite{gansner2005}. Matice $L^{w}$ pak má jen $\mathcal{O}(m + kn)$ nenulových prvků, protože nenulovou váhu dostanou jen dvojice z~řídké množiny. Majorizací minimalizují řídký stres už Ortmann et al., ovšem s~lokálními aktualizacemi po uzlech~\cite{ortmann2017}. Nově zde navrhujeme použít globální verzi majorizace s~přímým řešením soustavy, kterou popisujeme dále. Opírá se o~to, že majorizace snese libovolné nezáporné váhy~\cite{brandes2009}.
+Pro dopravní sítě je důležité, že si model z~plného stresu ponechává dvě věci: vazby podél hran, které zachovávají lokální metriku, a~vazby ke vzdáleným pivotům, které zachovávají globální tvar. Řídký model lze minimalizovat i~majorizací podle~\eqref{eq:majorizace} s~váhami $w_{ij} = d_{ij}^{-2}$ podle Gansnera et al.~\cite{gansner2005}. Matice $L^{w}$ pak má jen $\mathcal{O}(m + kn)$ nenulových prvků, protože nenulovou váhu dostanou jen dvojice z~řídké množiny. Majorizací minimalizují řídký stres už Ortmann et al., ovšem s~lokálními aktualizacemi po uzlech~\cite{ortmann2017}. Nově zde navrhujeme použít globální verzi majorizace s~přímým řešením soustavy, kterou popisujeme dále. Opírá se o~to, že majorizace snese libovolné nezáporné váhy~\cite{brandes2009}.
 
-\paragraph{Řešení soustavy pro řídký model} Váhy $w_{ij} = d_{ij}^{-2}$ se mezi iteracemi nemění, mění se jen pravá strana soustavy~\eqref{eq:majorizace}, a~matici proto stačí zpracovat jednou. Rozdělme uzly na nepivotní množinu $Q$ a~pivoty $P$. Nepivotní uzel je vázán jen na své sousedy v~grafu a~na $k$ pivotů, takže matice má \uv{šípovou} strukturu
+Při majorizaci řídkého modelu lze soustavu~\eqref{eq:majorizace} řešit úsporně. Váhy $w_{ij} = d_{ij}^{-2}$ se mezi iteracemi nemění, mění se jen pravá strana soustavy~\eqref{eq:majorizace}, a~matici proto stačí zpracovat jednou. Rozdělme uzly na nepivotní množinu $Q$ a~pivoty $P$. Nepivotní uzel je vázán jen na své sousedy v~grafu a~na $k$ pivotů, takže matice má \uv{šípovou} strukturu
 \[
   L^{w} = \begin{pmatrix} L_{QQ} & -W_Q \\ -W_Q^{\top} & L_{PP} \end{pmatrix},
 \]
@@ -252,7 +256,7 @@ kde $L_{QQ}$ je řídká matice (diagonála a~hrany mezi nepivotními uzly), $W_
 \]
 Matice $S$ je Schurův doplněk singulární matice $L^{w}$, takže je pozitivně semidefinitní a~její nulový vektor tvořený jedničkami odpovídá posunutí. Pravá strana je konzistentní, protože $L^{Z}$ je symetrická a~má nulové součty řádků. Jednoznačnost vynutíme tak, že k~$S$ přičteme $\beta\,\mathbf{1}\mathbf{1}^{\top}$ ($\beta > 0$). Vznikne pozitivně definitní matice, kterou stačí jednou rozložit Choleského rozkladem. Pravá strana $H_P + M^{\top}H_Q$ má nulový součet složek, protože $M\mathbf{1} = \mathbf{1}$ (plyne z~$L_{QQ}\mathbf{1} = W_Q\mathbf{1}$) a~$\mathbf{1}^{\top}H = 0$, a~nulový součet má proto i~řešení $x_P$. Součet části $x_Q = L_{QQ}^{-1}H_Q + M x_P$ už ale nulový být nemusí, a~proto celé řešení nakonec vycentrujeme odečtením průměru souřadnic. Posunutí se tím zafixuje podobně jako při Gansnerově fixaci jednoho uzlu~\cite{gansner2005}.
 
-Matice $M$ a~rozklady matic $L_{QQ}$ a~$S$ se spočtou jen jednou. Označme $f$ počet nenulových prvků rozkladu matice $L_{QQ}$. Ten závisí na pořadí uzlů a~na \term{zaplnění} (angl.\ \emph{fill-in}), tedy na nenulových prvcích, které při rozkladu nově vzniknou. Předvýpočet tvoří řídký rozklad matice $L_{QQ}$, který stojí alespoň $f$ operací a~závisí na týchž faktorech, a~dále sestavení $S$ za $\mathcal{O}(nk^2)$, výpočet $M$ asi za $\mathcal{O}(kf)$ a~rozklad $S$ za $\mathcal{O}(k^3)$. Bez zaplnění by při omezených stupních uzlů platilo $f = \mathcal{O}(n + m) = \mathcal{O}(n)$, rozklad $L_{QQ}$ by stál $\mathcal{O}(n)$ a~celý předvýpočet $\mathcal{O}(nk^2)$. Silniční síť ale obsahuje kružnice délky alespoň čtyři bez tětiv, typicky bloky ulic, a~zaplnění se proto nevyhne žádné pořadí uzlů. Eppstein a~Goodrich ukazují, že silniční sítě mají malé separátory~\cite{eppstein2008}, a~na takových grafech lze pořadí uzlů zvolit tak, aby zaplnění zůstalo malé. Odhad $\mathcal{O}(nk^2)$ proto platí jen při malém zaplnění. Jedna iterace stojí $\mathcal{O}(kn + f)$, protože obnáší dvě násobení maticí $M$ a~jedno řídké řešení. Dodatečná paměť je zhruba $8nk$ bajtů na matici $M$ ve dvojité přesnosti, tj.\ $\mathcal{O}(kn + f)$. Řešení je přesné až na zaokrouhlovací chyby. Cenou za to je jednorázový předvýpočet, paměť na hustou matici $M$ a~závislost na zaplnění, jehož velikost nelze předem zaručit. Pro monotónní pokles stresu ale přesné řešení potřeba není. Pro libovolné $X'$, které nezvýší hodnotu závory $F^{Z}$ sestrojené v~bodě $X^{(t)}$, platí $\mathrm{stress}(X') \le F^{Z}(X') \le \mathrm{stress}(X^{(t)})$, takže stres klesá monotónně i~při přibližném řešení. Při nedostatku paměti lze proto soustavu řešit metodou sdružených gradientů s~Jacobiho předpodmíněním, která začíná z~aktuálního rozmístění. Matici $M$ pak není třeba ukládat a~jedno násobení maticí $L^{w}$ stojí $\mathcal{O}(kn + m)$. Řešení je ale jen přibližné a~počet kroků závisí na zvolené toleranci.
+Matice $M$ a~rozklady matic $L_{QQ}$ a~$S$ se spočtou jen jednou. Označme $f$ počet nenulových prvků rozkladu matice $L_{QQ}$. Ten závisí na pořadí uzlů a~na \term{zaplnění} (\emph{fill-in}), tedy na nenulových prvcích, které při rozkladu nově vzniknou. Předvýpočet tvoří řídký rozklad matice $L_{QQ}$, který stojí alespoň $f$ operací a~závisí na týchž faktorech, a~dále sestavení $S$ za $\mathcal{O}(nk^2)$, výpočet $M$ asi za $\mathcal{O}(kf)$ a~rozklad $S$ za $\mathcal{O}(k^3)$. Bez zaplnění by při omezených stupních uzlů platilo $f = \mathcal{O}(n + m) = \mathcal{O}(n)$, rozklad $L_{QQ}$ by stál $\mathcal{O}(n)$ a~celý předvýpočet $\mathcal{O}(nk^2)$. Silniční síť ale obsahuje kružnice délky alespoň čtyři bez tětiv, typicky bloky ulic, a~zaplnění se proto nevyhne žádné pořadí uzlů. Eppstein a~Goodrich ukazují, že silniční sítě mají malé separátory~\cite{eppstein2008}, a~na takových grafech lze pořadí uzlů zvolit tak, aby zaplnění zůstalo malé. Odhad $\mathcal{O}(nk^2)$ proto platí jen při malém zaplnění. Jedna iterace stojí $\mathcal{O}(kn + f)$, protože obnáší dvě násobení maticí $M$ a~jedno řídké řešení. Dodatečná paměť je zhruba $8nk$ bajtů na matici $M$ ve dvojité přesnosti, tj.\ $\mathcal{O}(kn + f)$. Řešení je přesné až na zaokrouhlovací chyby. Cenou za to je jednorázový předvýpočet, paměť na hustou matici $M$ a~závislost na zaplnění, jehož velikost nelze předem zaručit. Pro monotónní pokles stresu ale přesné řešení potřeba není. Pro libovolné $X'$, které nezvýší hodnotu závory $F^{Z}$ sestrojené v~bodě $X^{(t)}$, platí $\mathrm{stress}(X') \le F^{Z}(X') \le \mathrm{stress}(X^{(t)})$, takže stres klesá monotónně i~při přibližném řešení. Při nedostatku paměti lze proto soustavu řešit metodou sdružených gradientů s~Jacobiho předpodmíněním, která začíná z~aktuálního rozmístění. Matici $M$ pak není třeba ukládat a~jedno násobení maticí $L^{w}$ stojí $\mathcal{O}(kn + m)$. Řešení je ale jen přibližné a~počet kroků závisí na zvolené toleranci.
 
 \section{Relativní mapa, srovnání s~referencí a~přiřazení souřadnic}
 \label{sec:kotvy}
@@ -271,12 +275,12 @@ Relativní mapu lze s~referenčními souřadnicemi, například s~polohami uzlů
 
 Zadání připouští i~druhou cestu, souřadnice ke křižovatkám přiřadit. Jde o~situaci, kdy je k~dispozici množina poloh křižovatek, například z~volně dostupných mapových podkladů, ale není známo, ke kterému uzlu která poloha patří. Rozmístěný graf je pak potřeba spárovat s~touto neoznačenou množinou, což vede na přiřazovací úlohu, kterou lze řešit maďarskou metodou~\cite{kuhn1955}. Procrustovo zarovnání ale potřebuje známé dvojice bodů, které tu na začátku chybějí, a~přiřazení naopak potřebuje rozmístění zarovnané s~referencí. Obě úlohy jsou proto vzájemně provázané a~je nutné je řešit společně. Podrobně se jimi zabývá navazující část práce.
 
-\section{Teoretické zdůvodnění zvoleného řešení}
+\section{Srovnání metod na dopravních sítích}
 \label{sec:obhajoba}
 
-\subsection{Srovnání metod z~hlediska dopravních sítí}
+\subsection{Srovnání podle literatury}
 
-Jak jednotlivé metody splňují požadavky z~části~\ref{sec:definice}, ukazuje tabulka~\ref{tab:porovnani}. Žádná z~nich nepotřebuje známé souřadnice. Tutteovo rozmístění sice fixuje obvod, jeho polohu ale volíme.
+Jak jednotlivé metody splňují požadavky z~části~\ref{sec:definice}, ukazuje tabulka~\ref{tab:porovnani}.
 
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{3.6cm}@{}}
 \caption{Kvalitativní srovnání metod z~hlediska požadavků dopravních sítí\label{tab:porovnani}}\\
@@ -297,72 +301,222 @@ Kamada--Kawai~\cite{kamada1989} & plný stres & vzdálenosti $\mathcal{O}(n^3)$ 
 Klasické MDS~\cite{shang2003,brandes2009} & strain (spíše velké vzdálenosti) & $\mathcal{O}(n^3)$ & degenerace \\
 Majorizace stresu~\cite{gansner2005} & plný stres, monotónní & $\Theta(n^2)$ vzdáleností a~paměti & lokální minima \\
 Stochastický gradientní sestup~\cite{zheng2019,borsig2020} & plný i~řídký stres, bez monotónního poklesu & s~řídkým modelem jen hrany a~dvojice uzel--pivot & nemonotónní, heuristické žíhání kroku, nedeterminismus; při vhodné inicializaci nedosahuje nižšího stresu než majorizace \\
-PivotMDS + řídký stres~\cite{brandes2007,ortmann2017} & řídký stres & $\mathcal{O}(kn + m)$ na iteraci, paměť $\mathcal{O}(kn)$ & závislost na pivotech a~inicializaci \\
+Pivot~MDS + řídký stres~\cite{brandes2007,ortmann2017} & řídký stres & $\mathcal{O}(kn + m)$ na iteraci, paměť $\mathcal{O}(kn)$ & závislost na pivotech a~inicializaci \\
 \end{longtable}
 
-\subsection{Zvolený postup}
+\subsection{Podmínky měření a~metriky}
+\label{sec:experimenty}
 
-Z~rozboru vychází postup o~dvou krocích, jehož schéma je na obrázku~\ref{fig:schema}.
+Srovnání v~tabulce~\ref{tab:porovnani} vychází z~literatury, která metody testuje na obecných grafech. Abychom výběr metody opřeli i~o~měření, porovnali jsme pět kandidátních metod, které podle předchozího rozboru přicházejí v~úvahu, na dvou sadách sítí. První tvoří všech 23~sítí kolekce TransportationNetworks~\cite{tntp}, druhou 23~silničních sítí amerických měst ze sady GMNS Plus~\cite{gmns}, které v~kolekci TransportationNetworks nejsou. Dohromady jde o~46~sítí s~4 až zhruba 30\,000 uzly. Referenční souřadnice uzlů má 37~z~nich a~jen na nich lze měřit přesnost a~to, nakolik se rozmístění podobá skutečné silniční síti. Na ostatních sítích jsme sledovali jen čas a~paměť.
 
+Ve zkratkách metod značí SM majorizaci stresu~\cite{gansner2005}, sparse SM majorizaci řídkého stresu s~pivoty (část~\ref{sec:skalovatelnost}), SGD stochastický gradientní sestup~\cite{zheng2019}, CMDS klasické vícerozměrné škálování~\cite{brandes2009}, FR Fruchtermanův--Reingoldův algoritmus~\cite{fruchterman1991} a~Spectral spektrální rozmístění~\cite{koren2005}. Porovnávané metody jsou:
+\begin{itemize}
+  \item \textbf{Pivot~MDS~+ sparse SM}: počáteční rozmístění metodou Pivot~MDS~\cite{brandes2007} a~globální majorizace řídkého stresu,
+  \item \textbf{Spectral~+ sparse SM}: stejná majorizace, počáteční rozmístění ale dává spektrální metoda~\cite{koren2005},
+  \item \textbf{FR~+ sparse SM}: stejná majorizace s~počátečním rozmístěním algoritmem FR,
+  \item \textbf{Sparse SGD}: řídký model Ortmanna et al.\ s~upravenými vahami~\cite{ortmann2017} minimalizovaný stochastickým gradientním sestupem~\cite{zheng2019} a~doladěný lokálními aktualizacemi,
+  \item \textbf{CMDS~+ SM}: klasické vícerozměrné škálování a~majorizace plného stresu~\cite{gansner2005}.
+\end{itemize}
+
+Každá metoda dostává jen topologii sítě a~délky úseků. Uzly zón (centroidy), které jsou se sítí spojené umělými přípojkami, z~rozmístění vynecháváme a~po výpočtu je umisťujeme do těžiště sousedních uzlů. Přesnost hodnotíme jen na zbylé síti. Metody s~pivoty jsme spustili s~počtem pivotů $k \in \{10,\allowbreak 25,\allowbreak 50,\allowbreak 100,\allowbreak 200,\allowbreak 400\}$ a~také s~paměťovým limitem 8, 32, 128 a~512~MB, ze kterého si metoda počet pivotů odvodí sama. Na obou sadách jsme použili stejné nastavení. Každou kombinaci jsme opakovali s~pěti různými semínky generátoru náhodných čísel, celkem v~9510 dokončených bězích. Výsledky obou sad uvádíme společně. Výpočty běžely v~jednom vlákně na virtuálním počítači se čtyřmi jádry a~3~GB operační paměti.
+
+Přesnost měříme hodnotou NRMSE, tedy normou odchylek rozmístění od reference po Procrustově zarovnání s~odhadem měřítka (část~\ref{sec:kotvy}), vztaženou k~normě vycentrované reference. Hodnota 0 znamená přesnou shodu. Protože se dosažitelná přesnost mezi sítěmi liší, sledujeme i~spolehlivost. Za \emph{selhání} považujeme běh, jehož NRMSE je o~více než 25~\% horší než nejlepší průměrný výsledek, jakého na téže síti dosáhla kterákoli metoda v~kterémkoli nastavení. Podobnost se skutečnou silniční sítí posuzujeme dvěma ukazateli. Prvním je počet křížení hran na 1000 hran. Ani skutečná síť není rovinná~\cite{eppstein2008}, a~i~reference proto křížení obsahuje, v~mediánu 73 na 1000 hran. Druhým je podíl pravých úhlů, tedy úhlů $90^\circ \pm 15^\circ$ mezi sousedními úseky v~uzlech stupně alespoň 3, které jsou typické pro pravoúhlé uliční bloky. V~referenci tvoří v~mediánu 40~\% úhlů. Oba ukazatele uvádíme jako násobek hodnoty reference, takže 1 znamená stejnou hodnotu jako ve skutečné síti. Dále měříme dobu výpočtu rozmístění a~přírůstek obsazené operační paměti.
+
+\subsection{Přesnost a~spolehlivost}
+
+Tabulka~\ref{tab:exp-presnost} rozděluje běhy podle tří hledisek: počtu pivotů (nejvýše 50, nebo alespoň 200), paměťového limitu (8--32~MB, nebo 128--512~MB) a~velikosti sítě (pod 10\,000, nebo alespoň 10\,000 uzlů). U~velikosti sítě uvádíme výchozí nastavení $k = 100$.
+
+\needspace{14\baselineskip}
+{\small\setlength{\tabcolsep}{4pt}\catcode`\-=12 % pomlčka jako obyčejný znak kvůli \cmidrule (čeština ji dělá aktivní)
+\begin{longtable}{@{}lrrrrrr@{}}
+\caption[Přesnost a~spolehlivost metod v~různých podmínkách]{Medián NRMSE přes sítě a~v~závorce podíl selhání v~procentech běhů\label{tab:exp-presnost}}\\
+\toprule
+ & \multicolumn{2}{c}{Počet pivotů} & \multicolumn{2}{c}{Paměťový limit} & \multicolumn{2}{c}{Počet uzlů sítě} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Metoda & $k \le 50$ & $k \ge 200$ & 8--32~MB & 128--512~MB & ${<}\,10\,000$ & ${\ge}\,10\,000$ \\
+\midrule
+\endfirsthead
+\toprule
+ & \multicolumn{2}{c}{Počet pivotů} & \multicolumn{2}{c}{Paměťový limit} & \multicolumn{2}{c}{Počet uzlů sítě} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Metoda & $k \le 50$ & $k \ge 200$ & 8--32~MB & 128--512~MB & ${<}\,10\,000$ & ${\ge}\,10\,000$ \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Pivot~MDS~+ sparse SM & \textbf{0,152 (45)} & 0,130 (6) & \textbf{0,138 (35)} & 0,127 (5) & \textbf{0,132 (12)} & 0,146 (9) \\
+Spectral~+ sparse SM & 0,157 (51) & 0,141 (19) & 0,144 (44) & 0,138 (19) & 0,139 (25) & 0,154 (35) \\
+FR~+ sparse SM & 0,293 (69) & 0,185 (29) & 0,282 (59) & 0,181 (26) & 0,253 (36) & 0,169 (34) \\
+Sparse SGD & 0,177 (46) & \textbf{0,122 (7)} & 0,152 (20) & \textbf{0,120 (4)} & 0,140 (12) & \textbf{0,141 (28)} \\
+CMDS~+ SM & -- & -- & 0,155 (0) & 0,137 (0) & 0,135 (8) & nelze \\
+\end{longtable}
+}
+{\small\noindent Poznámka: CMDS~+ SM pivoty nepoužívá, proto má v~prvních dvou sloupcích pomlčku. Do paměťového limitu 8--32~MB se vešla jen na 6~sítí s~referencí, do limitu 128--512~MB na~8 a~bez limitu jsme ji spouštěli jen na 12~sítích do 4000 uzlů. Na větší sítě ji kvůli paměti $\Theta(n^2)$ použít nelze.\par}
+
+\medskip
+Z~tabulky plyne několik závěrů. S~dostatečným počtem pivotů nebo pamětí dosahují Pivot~MDS~+ sparse SM a~Sparse SGD podobné chyby. Sparse SGD má v~mediánu o~něco nižší NRMSE (0,122 proti 0,130 při $k \ge 200$) a~na několika sítích, například na sítích New Yorku a~Honolulu, najde výrazně lepší rozmístění. Její výsledek ale silně závisí na náhodném výběru pivotů a~pořadí aktualizací. Směrodatná odchylka NRMSE mezi semínky je u~ní při $k \ge 200$ rovna 0,024, u~Pivot~MDS~+ sparse SM jen 0,001. Nejhorší běh Sparse SGD je i~při $k \ge 200$ až 4,6krát horší než nejlepší výsledek na dané síti, u~Pivot~MDS~+ sparse SM nejvýše 1,9krát. Selhání Pivot~MDS~+ sparse SM jsou jiného druhu: na několika sítích metoda při každém spuštění skončí ve stejném horším lokálním minimu. S~malým počtem pivotů je Pivot~MDS~+ sparse SM přesnější (0,152 proti 0,177) a~nejhorší běh Sparse SGD je až devětkrát horší než nejlepší výsledek. Spectral~+ sparse SM a~FR~+ sparse SM selhávají i~s~mnoha pivoty. Ze špatného počátečního rozmístění majorizace dobré minimum nenajde, což odpovídá rozboru Brandese a~Piche~\cite{brandes2009}. CMDS~+ SM je spolehlivá, použitelná je ale jen na sítě do několika tisíc uzlů.
+
+\subsection{Podobnost se silniční sítí}
+
+Tabulka~\ref{tab:exp-vzhled} uvádí oba ukazatele vzhledu pro stejné rozdělení běhů jako tabulka~\ref{tab:exp-presnost}.
+
+\needspace{14\baselineskip}
+{\small\setlength{\tabcolsep}{4pt}\catcode`\-=12 % pomlčka jako obyčejný znak kvůli \cmidrule (čeština ji dělá aktivní)
+\begin{longtable}{@{}lrrrrrr@{}}
+\caption[Podobnost rozmístění se skutečnou silniční sítí]{Medián počtu křížení hran / podílu pravých úhlů jako násobek hodnoty reference (1 = stejně jako skutečná síť)\label{tab:exp-vzhled}}\\
+\toprule
+ & \multicolumn{2}{c}{Počet pivotů} & \multicolumn{2}{c}{Paměťový limit} & \multicolumn{2}{c}{Počet uzlů sítě} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Metoda & $k \le 50$ & $k \ge 200$ & 8--32~MB & 128--512~MB & ${<}\,10\,000$ & ${\ge}\,10\,000$ \\
+\midrule
+\endfirsthead
+\toprule
+ & \multicolumn{2}{c}{Počet pivotů} & \multicolumn{2}{c}{Paměťový limit} & \multicolumn{2}{c}{Počet uzlů sítě} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Metoda & $k \le 50$ & $k \ge 200$ & 8--32~MB & 128--512~MB & ${<}\,10\,000$ & ${\ge}\,10\,000$ \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Pivot~MDS~+ sparse SM & \textbf{1,64} / \textbf{0,53} & \textbf{1,43} / \textbf{0,61} & \textbf{1,66} / 0,57 & \textbf{1,40} / 0,65 & \textbf{1,43} / 0,59 & \textbf{1,58} / \textbf{0,53} \\
+Spectral~+ sparse SM & 1,96 / \textbf{0,53} & 1,53 / \textbf{0,61} & 1,96 / 0,55 & 1,52 / 0,66 & 1,60 / 0,57 & 1,74 / \textbf{0,53} \\
+FR~+ sparse SM & 4,51 / 0,46 & 2,47 / 0,55 & 4,29 / 0,49 & 2,24 / 0,59 & 2,68 / 0,53 & 3,08 / 0,44 \\
+Sparse SGD & 3,13 / 0,46 & 1,88 / 0,58 & 2,07 / 0,56 & 1,62 / 0,65 & 1,90 / 0,54 & 2,43 / 0,47 \\
+CMDS~+ SM & -- & -- & 1,69 / \textbf{0,68} & 1,47 / \textbf{0,69} & 1,47 / \textbf{0,71} & nelze \\
+\end{longtable}
+}
+{\small\noindent Poznámka: U~křížení je lepší nižší hodnota, u~pravých úhlů vyšší. Údaje pro CMDS~+ SM vysvětluje poznámka k~tabulce~\ref{tab:exp-presnost}.\par}
+
+\medskip
+Žádná metoda neodpovídá vzhledem skutečné síti úplně. Všechny vytvářejí víc křížení a~méně pravých úhlů než reference, protože rozmístění sleduje délky cest a~ne pravoúhlou geometrii ulic. Nejvíce pravých úhlů má CMDS~+ SM, asi 70~\% hodnoty reference, je ale použitelná jen na menší sítě. Pivot~MDS~+ sparse SM vytváří ve všech podmínkách nejméně křížení, asi 1,4 až 1,7násobek reference. Sparse SGD jich vytváří víc, při malém počtu pivotů až trojnásobek reference, a~FR~+ sparse SM 2,2 až 4,5násobek. S~rostoucím počtem pivotů nebo pamětí se vzhled všech metod zlepšuje.
+
+\subsection{Výpočetní nároky}
+
+Tabulka~\ref{tab:exp-naroky} uvádí medián času a~paměti zvlášť pro sítě pod 10\,000 uzlů a~pro sítě s~alespoň 10\,000 uzly, jednak pro pevný počet pivotů $k = 100$, jednak pro paměťový limit 128~MB.
+
+\needspace{12\baselineskip}
+{\small\setlength{\tabcolsep}{4pt}\catcode`\-=12 % pomlčka jako obyčejný znak kvůli \cmidrule (čeština ji dělá aktivní)
+\begin{longtable}{@{}lrrrrrr@{}}
+\caption[Výpočetní nároky metod]{Medián doby výpočtu [s] a~přírůstku paměti [MB] podle počtu uzlů sítě\label{tab:exp-naroky}}\\
+\toprule
+ & \multicolumn{4}{c}{$k = 100$} & \multicolumn{2}{c}{limit 128~MB} \\
+\cmidrule(lr){2-5}\cmidrule(l){6-7}
+ & \multicolumn{2}{c}{čas [s]} & \multicolumn{2}{c}{paměť [MB]} & čas [s] & paměť [MB] \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Metoda & ${<}\,10\,000$ & ${\ge}\,10\,000$ & ${<}\,10\,000$ & ${\ge}\,10\,000$ & ${\ge}\,10\,000$ & ${\ge}\,10\,000$ \\
+\midrule
+\endfirsthead
+\toprule
+ & \multicolumn{4}{c}{$k = 100$} & \multicolumn{2}{c}{limit 128~MB} \\
+\cmidrule(lr){2-5}\cmidrule(l){6-7}
+ & \multicolumn{2}{c}{čas [s]} & \multicolumn{2}{c}{paměť [MB]} & čas [s] & paměť [MB] \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Metoda & ${<}\,10\,000$ & ${\ge}\,10\,000$ & ${<}\,10\,000$ & ${\ge}\,10\,000$ & ${\ge}\,10\,000$ & ${\ge}\,10\,000$ \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Pivot~MDS~+ sparse SM & \textbf{0,34} & \textbf{2,4} & 27 & 107 & \textbf{2,7} & 184 \\
+Spectral~+ sparse SM & 0,48 & 4,2 & 27 & 107 & 3,9 & 184 \\
+FR~+ sparse SM & 2,85 & 22,5 & 26 & 106 & 23,5 & 183 \\
+Sparse SGD & 0,63 & 4,5 & \textbf{10} & \textbf{40} & 14,4 & \textbf{156} \\
+CMDS~+ SM & 0,53 & nelze & 49 & nelze & nelze & nelze \\
+\end{longtable}
+}
+{\small\noindent Poznámka: Údaje pro CMDS~+ SM vysvětluje poznámka k~tabulce~\ref{tab:exp-presnost}.\par}
+
+\medskip
+Při stejném počtu pivotů potřebuje Sparse SGD zhruba 2,7krát méně paměti než Pivot~MDS~+ sparse SM, protože nesestavuje rozklad řídké matice. Při stejném paměťovém limitu se ale nároky na paměť téměř vyrovnají. Sparse SGD si totiž za uspořenou paměť vezme víc pivotů a~počítá pak asi pětkrát déle. Inicializace algoritmem FR prodlužuje výpočet na sítích s~alespoň 10\,000 uzly zhruba devětkrát. CMDS~+ SM potřebovala už na síti s~3715 uzly přes 20~s a~téměř 1~GB paměti.
+
+\subsection{Závěr srovnání}
+
+Teoretický rozbor i~měření vedou k~výběru dvou metod pro praktickou část, Pivot~MDS~+ sparse SM a~Sparse SGD. Obě škálují na rozsáhlé sítě a~mají srovnatelnou typickou přesnost, kdežto Spectral~+ sparse SM a~FR~+ sparse SM selhávají příliš často a~CMDS~+ SM nelze použít na velké sítě. Každá z~vybraných metod má jiné přednosti:
+\begin{itemize}
+  \item \textbf{Pivot~MDS~+ sparse SM} dává při každém spuštění prakticky stejný výsledek a~její nejhorší běh je mnohem mírnější. Na velkých sítích je nejrychlejší, při stejném paměťovém limitu asi pětkrát rychlejší než Sparse SGD, s~malým počtem pivotů je nejpřesnější a~vytváří nejméně křížení hran. Na některých sítích ale soustavně končí v~horším lokálním minimu a~pro daný počet pivotů potřebuje víc paměti, protože sestavuje rozklad řídké matice.
+  \item \textbf{Sparse SGD} vystačí pro daný počet pivotů s~asi 2,7krát menší pamětí, s~dostatkem pivotů dosahuje v~mediánu o~něco nižší chyby a~na některých sítích najde výrazně lepší rozmístění. Její výsledek ale silně závisí na náhodě, jednotlivé běhy mohou dopadnout několikanásobně hůř a~při stejném paměťovém limitu je pomalejší. Jako publikovaný přístup Ortmanna et al.~\cite{ortmann2017} a~Zhenga et al.~\cite{zheng2019} zároveň odpovídá na otázku z~části~\ref{sec:sgd}, zda minimalizovat stres majorizací, nebo SGD.
+\end{itemize}
+Pro obě metody se jako výchozí nastavení ukazuje $k \approx 200$ pivotů, resp.\ paměťový limit kolem 128~MB. Další pivoty už přesnost zlepšují jen nepatrně.
+
+\section{Zvolené metody a~jejich zdůvodnění}
+\label{sec:zvolene}
+
+\subsection{Popis zvolených metod}
+
+Z~rozboru a~experimentu vycházejí dvě rovnocenné metody: Pivot~MDS~+ sparse SM a~Sparse SGD. Obě minimalizují stres v~řídkém modelu s~pivoty, do kterého vstupují dvojice tvořené hranami grafu a~dvojice uzel--pivot. Liší se výběrem pivotů, počátečním rozmístěním, vahami a~způsobem minimalizace. Schéma obou metod je na obrázku~\ref{fig:schema}.
+
+\needspace{6\baselineskip}
+První metoda, Pivot~MDS~+ sparse SM, má dva kroky:
 \begin{enumerate}
-  \item \textbf{Vzdálenosti a~inicializace.} Strategií maxmin vybereme $k$ pivotů a~Dijkstrovým algoritmem spočteme vzdálenosti od nich. Z~matice $C$ podle~\eqref{eq:C} získáme mocninnou iterací nebo rozkladem malé matice $C^{\top}C$ počáteční rozmístění metodou PivotMDS~\cite{brandes2007} a~přeškálujeme ho koeficientem $\gamma$ (část~\ref{sec:skalovatelnost}).
-  \item \textbf{Minimalizace řídkého stresu.} Počáteční rozmístění zpřesníme majorizací řídkého stresu s~váhami $w_{ij} = d_{ij}^{-2}$, do kterého vstupují dvojice tvořené hranami grafu a~dvojice uzel--pivot. Model vychází z~\cite{ortmann2017}, soustavu~\eqref{eq:majorizace} ale řešíme globálně podle~\cite{gansner2005}, a~to pro řídký model přímo pomocí Schurova doplňku (část~\ref{sec:skalovatelnost}).
+  \item \textbf{Vzdálenosti a~inicializace.} Strategií maxmin vybereme $k$ pivotů a~Dijkstrovým algoritmem spočteme vzdálenosti od nich. Z~matice $C$ podle~\eqref{eq:C} získáme mocninnou iterací nebo rozkladem malé matice $C^{\top}C$ počáteční rozmístění metodou Pivot~MDS~\cite{brandes2007} a~přeškálujeme ho koeficientem $\gamma$ (část~\ref{sec:pivotmds}).
+  \item \textbf{Minimalizace řídkého stresu.} Počáteční rozmístění zpřesníme majorizací řídkého stresu s~váhami $w_{ij} = d_{ij}^{-2}$. Model vychází z~práce Ortmanna et al.~\cite{ortmann2017}, soustavu~\eqref{eq:majorizace} ale řešíme globálně podle Gansnera et al.~\cite{gansner2005}, a~to pro řídký model přímo pomocí Schurova doplňku (část~\ref{sec:skalovatelnost}).
 \end{enumerate}
+Samotná kombinace inicializace Pivot~MDS a~minimalizace řídkého stresu odpovídá algoritmu Ortmanna et al.~\cite{ortmann2017}. Tato metoda se od něj liší prostými vahami $d_{ij}^{-2}$, globálním řešením soustavy místo lokálních aktualizací a~kritériem pro přeškálování počátečního rozmístění.
 
-Výsledkem je relativní mapa. Jsou-li pro síť k~dispozici referenční souřadnice, porovnáme ji s~nimi po Procrustově zarovnání s~odhadem měřítka~\cite{schonemann1966,schonemann1970}. Samotná kombinace inicializace PivotMDS a~minimalizace řídkého stresu odpovídá algoritmu Ortmanna et al.~\cite{ortmann2017}. Náš postup se od něj liší prostými vahami $d_{ij}^{-2}$, globálním řešením soustavy místo lokálních aktualizací a~kritériem pro přeškálování počátečního rozmístění.
+\needspace{6\baselineskip}
+Druhá metoda, Sparse SGD, má tři kroky:
+\begin{enumerate}
+  \item \textbf{Vzdálenosti a~váhy.} Strategií max/min random sp vybereme $k$ pivotů, Dijkstrovým algoritmem spočteme vzdálenosti od nich a~dvojicím uzel--pivot přiřadíme upravené váhy $w'_{ip}$ podle Ortmanna et al.~\cite{ortmann2017}.
+  \item \textbf{Stochastický gradientní sestup.} Z~náhodného počátečního rozmístění minimalizujeme řídký stres stochastickým gradientním sestupem s~rozvrhem délky kroku podle Zhenga et al.~\cite{zheng2019} (část~\ref{sec:sgd}).
+  \item \textbf{Doladění.} Dokud stres klesá, výsledek dolaďujeme lokálními aktualizacemi poloh jednotlivých uzlů~\cite{ortmann2017}.
+\end{enumerate}
+Tímto způsobem použili SGD na řídký model Ortmanna et al.~\cite{ortmann2017} už Zheng et al.~\cite{zheng2019}.
+
+Výsledkem obou metod je relativní mapa. Jsou-li pro síť k~dispozici referenční souřadnice, porovnáme ji s~nimi po Procrustově zarovnání s~odhadem měřítka~\cite{schonemann1966,schonemann1970}.
 
 \begin{figure}[ht]
-  \centering
+  \centering\catcode`\-=12 % pomlčka jako obyčejný znak kvůli cestám |- v TikZ (čeština ji dělá aktivní)
+  \caption[Schéma zvolených metod pozicování uzlů]{Schéma zvolených metod pozicování uzlů: nahoře Pivot~MDS~+ sparse SM, dole Sparse SGD (čárkovaně volitelné porovnání s~referencí)}
+  \label{fig:schema}
+  \medskip
   \begin{tikzpicture}[
       box/.style={draw, rounded corners, align=center, minimum height=1.1cm, text width=2.5cm, font=\small},
       arr/.style={->, thick}]
     \node[box] (a) at (0,0) {graf $G$, délky $\ell$};
     \node[box] (b) at (3.3,0) {vzdálenosti k~$k$ pivotům};
-    \node[box] (c) at (6.6,0) {PivotMDS\\inicializace};
-    \node[box] (d) at (9.9,0) {řídký stres\\majorizace};
-    \node[box] (e) at (9.9,-1.9) {relativní mapa $X$};
-    \node[box, dashed] (f) at (6.6,-1.9) {Procrustovo zarovnání s~referencí};
+    \node[box] (c1) at (6.6,1) {Pivot MDS\\inicializace};
+    \node[box] (d1) at (9.9,1) {majorizace řídkého stresu};
+    \node[box] (c2) at (6.6,-1) {náhodné rozmístění};
+    \node[box] (d2) at (9.9,-1) {SGD a~lokální aktualizace};
+    \node[box] (e) at (9.9,-3) {relativní mapa $X$};
+    \node[box, dashed] (f) at (6.6,-3) {Procrustovo zarovnání s~referencí};
     \draw[arr] (a) -- (b);
-    \draw[arr] (b) -- (c);
-    \draw[arr] (c) -- (d);
-    \draw[arr] (d) -- (e);
+    \draw[arr] (b.east) -- ++(0.3,0) |- (c1.west);
+    \draw[arr] (b.east) -- ++(0.3,0) |- (c2.west);
+    \draw[arr] (c1) -- (d1);
+    \draw[arr] (c2) -- (d2);
+    \draw[arr] (d1.east) -- ++(0.3,0) |- (e.east);
+    \draw[arr] (d2) -- (e);
     \draw[arr, dashed] (e) -- (f);
   \end{tikzpicture}
-  \caption[Schéma zvoleného postupu pozicování uzlů]{Schéma zvoleného postupu pozicování uzlů (čárkovaně volitelné porovnání s~referencí)}
-  \label{fig:schema}
 \end{figure}
 
-\subsection{Argumenty pro zvolený postup}
+\subsection{Argumenty pro zvolené metody}
 
-\paragraph{Účelová funkce odpovídá úloze} Chceme, aby euklidovské vzdálenosti co nejlépe odpovídaly délkám nejkratších cest, a~přesně to stres vyjadřuje. U~silových metod je kritérium kvality jen implicitní~\cite{brandes2009} a~spektrální metody minimalizují vážený součet čtverců délek hran, v~němž cílové vzdálenosti vůbec nevystupují~\cite{hall1970,koren2005}. Váhy $d_{ij}^{-2}$ navíc kladou dostatečný důraz na lokální metriku krátkých silničních úseků~\cite{cohen1997,gansner2005,brandes2009}.
+Prvním argumentem pro obě metody je, že jejich účelová funkce odpovídá úloze. Chceme, aby euklidovské vzdálenosti co nejlépe odpovídaly délkám nejkratších cest, a~přesně to stres vyjadřuje. U~silových metod je kritérium kvality jen implicitní~\cite{brandes2009} a~spektrální metody minimalizují vážený součet čtverců délek hran, v~němž cílové vzdálenosti vůbec nevystupují~\cite{hall1970,koren2005}. Váhy $d_{ij}^{-2}$ navíc kladou dostatečný důraz na lokální metriku krátkých silničních úseků~\cite{cohen1997,gansner2005,brandes2009}.
 
-\paragraph{Majorizace oproti Kamadovi a~Kawaiovi} Stres při majorizaci klesá monotónně, konvergenční test je jednoznačný a~podle Gansnera et al.\ je majorizace i~rychlejší~\cite{gansner2005}. Globální minimum ale ani majorizace nezaručuje.
+Oproti modelu Kamady a~Kawaie má majorizace tu výhodu, že stres u~ní klesá monotónně, konvergenční test je jednoznačný a~podle Gansnera et al.\ je i~rychlejší~\cite{gansner2005}. Globální minimum ale ani majorizace nezaručuje.
 
-\paragraph{Majorizace oproti stochastickému gradientnímu sestupu} Podle Zhenga et al.\ dosahuje SGD nižšího stresu rychleji a~stabilněji než majorizace a~nepotřebuje dobrou inicializaci~\cite{zheng2019}. Börsig et al.\ ale ukazují, že jakmile se majorizace inicializuje klasickým škálováním, rozdíl ve výsledném stresu prakticky zmizí, a~hlavní přednost SGD vidí v~nezávislosti na inicializaci~\cite{borsig2020}. Náš postup inicializaci řeší metodou PivotMDS a~majorizace má pro něj další výhody. Stres u~ní klesá monotónně~\cite{gansner2005}, u~SGD ne, a~výpočet SGD navíc kvůli náhodnému pořadí dvojic není deterministický~\cite{zheng2019}. Monotonie přitom vydrží i~při přibližném řešení soustavy a~pro řídký model lze soustavu řešit i~přímo (část~\ref{sec:skalovatelnost}). Systematické srovnání Zhenga et al.\ navíc zahrnuje jen grafy do 1000 uzlů. Pro větší grafy autoři uvádějí jen několik ukázek a~časová měření se týkají neohodnocených grafů. Srovnání na ohodnocených dopravních sítích neobsahuje ani jedna z~obou prací. Volba majorizace je proto zatím pracovní a~s~SGD ji bude potřeba porovnat na dopravních sítích v~další části práce.
+Méně jednoznačné je srovnání majorizace se stochastickým gradientním sestupem. Podle Zhenga et al.\ dosahuje SGD nižšího stresu rychleji a~stabilněji než majorizace a~nepotřebuje dobrou inicializaci~\cite{zheng2019}. Börsig et al.\ ale ukazují, že jakmile se majorizace inicializuje klasickým škálováním, rozdíl ve výsledném stresu prakticky zmizí, a~hlavní přednost SGD vidí v~nezávislosti na inicializaci~\cite{borsig2020}. Majorizace má při dobré inicializaci další výhody. Stres u~ní klesá monotónně~\cite{gansner2005}, u~SGD ne, a~výpočet SGD navíc kvůli náhodnému pořadí dvojic není deterministický~\cite{zheng2019}. Monotonie přitom vydrží i~při přibližném řešení soustavy a~pro řídký model lze soustavu řešit i~přímo (část~\ref{sec:skalovatelnost}). SGD naopak nemusí sestavovat ani rozkládat matici soustavy. Systematické srovnání Zhenga et al.\ navíc zahrnuje jen grafy do 1000 uzlů. Pro větší grafy autoři uvádějí jen několik ukázek a~časová měření se týkají neohodnocených grafů~\cite{zheng2019}. Srovnání na ohodnocených dopravních sítích neobsahuje ani jedna z~obou prací. Doplňuje ho experiment v~části~\ref{sec:experimenty}, podle kterého žádná z~obou metod druhou nepřekonává ve všech ohledech, a~proto používáme obě.
 
-\paragraph{Inicializace PivotMDS} Největším rizikem jsou lokální minima stresu. Brandes a~Pich ukazují, že inicializace klasickým škálováním vede k~velmi malému rozptylu výsledného stresu, kdežto jiné inicializace k~velkému~\cite{brandes2009}. PivotMDS klasické škálování aproximuje za cenu $\mathcal{O}(kn + k^2 n)$ na dvojité centrování a~součin $C^{\top}C$. K~tomu přistupuje výpočet vzdáleností od pivotů, který pro ohodnocený graf stojí s~Dijkstrovým algoritmem $\mathcal{O}(k(m + n\log n))$ a~pro neohodnocený $\mathcal{O}(km)$~\cite{brandes2007,ortmann2017}. Ze strategií výběru pivotů, které Brandes a~Pich testovali, je pro PivotMDS nejvhodnější maxmin~\cite{brandes2007,brandes2009}. Podle Brandese a~Piche se pivotním MDS dobře rozmístí i~obří grafy s~miliony uzlů, pokud stačí dva rozměry~\cite{brandes2009}. Lze očekávat, že silniční sítě tuto podmínku splňují. Význam dobré inicializace potvrzují i~Börsig et al.\ ve srovnání s~SGD. S~inicializací klasickým škálováním, které lze podle nich levně aproximovat metodou PivotMDS, dosahuje majorizace stresu srovnatelného s~SGD~\cite{borsig2020}. Kdyby se místo majorizace použil SGD, na inicializaci by tolik nezáleželo~\cite{zheng2019,borsig2020}.
+Na inicializaci záleží proto, že největším rizikem jsou lokální minima stresu. Brandes a~Pich ukazují, že inicializace klasickým škálováním vede k~velmi malému rozptylu výsledného stresu, kdežto jiné inicializace k~velkému~\cite{brandes2009}. Pivot~MDS klasické škálování aproximuje za cenu $\mathcal{O}(kn + k^2 n)$ na dvojité centrování a~součin $C^{\top}C$. K~tomu přistupuje výpočet vzdáleností od pivotů, který pro ohodnocený graf stojí s~Dijkstrovým algoritmem $\mathcal{O}(k(m + n\log n))$ a~pro neohodnocený $\mathcal{O}(km)$~\cite{brandes2007,ortmann2017}. Ze strategií výběru pivotů, které Brandes a~Pich testovali, je pro Pivot~MDS nejvhodnější maxmin~\cite{brandes2007,brandes2009}. Podle Brandese a~Piche se pivotním MDS dobře rozmístí i~obří grafy s~miliony uzlů, pokud stačí dva rozměry~\cite{brandes2009}. Lze očekávat, že silniční sítě tuto podmínku splňují. Význam dobré inicializace potvrzují i~Börsig et al.\ ve srovnání s~SGD. S~inicializací klasickým škálováním, které lze podle nich levně aproximovat metodou Pivot~MDS, dosahuje majorizace stresu srovnatelného s~SGD~\cite{borsig2020}. U~SGD na inicializaci tolik nezáleží~\cite{zheng2019,borsig2020}, a~Sparse SGD proto podle Zhenga et al.\ začíná z~náhodného rozmístění~\cite{zheng2019}.
 
-\paragraph{Řídký stres místo plného} Plný stres by potřeboval všech $\Theta(n^2)$ vzdáleností, což je u~rozsáhlých sítí neúnosné. Řídký model podle autorů snižuje při lokálních aktualizacích cenu iterace na $\mathcal{O}(kn + m)$ a~paměť na $\mathcal{O}(kn)$~\cite{ortmann2017}. Při přímém řešení soustavy podle části~\ref{sec:skalovatelnost} stojí iterace $\mathcal{O}(kn + f)$ a~paměť $\mathcal{O}(kn + f)$, kde $f$ značí počet nenulových prvků rozkladu řídké matice. Předtím je potřeba jednorázový předvýpočet, který kromě řídkého rozkladu stojí $\mathcal{O}(nk^2 + kf + k^3)$ a~při malém zaplnění celkem $\mathcal{O}(nk^2)$. Řídkost silničních sítí ($m = \mathcal{O}(n)$,~\cite{eppstein2008}) tomuto modelu vyhovuje, protože člen s~hranami zachovává lokální metriku a~členy s~pivoty globální tvar.
+Řídký model místo plného volíme proto, že plný stres by potřeboval všech $\Theta(n^2)$ vzdáleností, což je u~rozsáhlých sítí neúnosné. Řídký model podle autorů snižuje při lokálních aktualizacích cenu iterace na $\mathcal{O}(kn + m)$ a~paměť na $\mathcal{O}(kn)$~\cite{ortmann2017}. Stejné nároky má i~iterace SGD, která prochází tytéž dvojice, a~tyto odhady tedy platí pro Sparse SGD. Pro Pivot~MDS~+ sparse SM, která soustavu řeší přímo (část~\ref{sec:skalovatelnost}), stojí iterace $\mathcal{O}(kn + f)$ a~paměť $\mathcal{O}(kn + f)$, kde $f$ značí počet nenulových prvků rozkladu řídké matice. Předtím je potřeba jednorázový předvýpočet, který kromě řídkého rozkladu stojí $\mathcal{O}(nk^2 + kf + k^3)$ a~při malém zaplnění celkem $\mathcal{O}(nk^2)$. Řídkost silničních sítí ($m = \mathcal{O}(n)$,~\cite{eppstein2008}) tomuto modelu vyhovuje, protože člen s~hranami zachovává lokální metriku a~členy s~pivoty globální tvar.
 
-\paragraph{Relativní mapa místo ukotvení} Souřadnice žádného uzlu neznáme, a~postup proto nemůže využít ukotvené uzly a~dává relativní mapu (část~\ref{sec:kotvy}). K~porovnání s~referencí to stačí, protože Procrustovo zarovnání najde posunutí, otočení i~měřítko~\cite{schonemann1970}. Kdyby se později podařilo část souřadnic spolehlivě přiřadit, bylo by možné postup o~ukotvení rozšířit, protože v~majorizaci lze polohu vybraných uzlů zafixovat podobně jako u~Gansnerovy fixace jednoho uzlu~\cite{gansner2005}. V~této práci však toto rozšíření nevyužíváme.
+Souřadnice žádného uzlu neznáme, a~obě metody proto nemohou využít ukotvené uzly a~dávají relativní mapu (část~\ref{sec:kotvy}). K~porovnání s~referencí to stačí, protože Procrustovo zarovnání najde posunutí, otočení i~měřítko~\cite{schonemann1970}. Kdyby se později podařilo část souřadnic spolehlivě přiřadit, bylo by možné obě metody o~ukotvení rozšířit. V~majorizaci lze polohu vybraných uzlů zafixovat podobně jako u~Gansnerovy fixace jednoho uzlu~\cite{gansner2005} a~v~SGD stačí polohy ukotvených uzlů neaktualizovat. V~této práci však toto rozšíření nevyužíváme.
 
 \subsection{Omezení a~upozornění}
 
-Zvolený postup má i~svá omezení.
+Obě zvolené metody mají i~svá omezení.
 
 \begin{itemize}
   \item Výsledkem je jen relativní mapa. Bez známých souřadnic nelze určit skutečnou polohu, natočení ani zrcadlení sítě.
   \item Cílové vzdálenosti $d_{ij}$ jsou délky cest po silnici, a~ty jsou delší než vzdušné vzdálenosti. Ani skutečná mapa proto nemá nulový stres a~nulová hodnota tak nemůže sloužit jako kritérium správnosti.
-  \item Majorizace není jedinou možnou metodou minimalizace stresu. SGD podle svých autorů dosahuje na testovaných grafech nižšího stresu~\cite{zheng2019}. Börsig et al.\ ale ukazují, že při vhodné inicializaci majorizace tato převaha mizí, a~hlavní přednost SGD vidí v~nezávislosti na inicializaci~\cite{borsig2020}. SGD navíc není monotónní. Srovnání na ohodnocených dopravních sítích nenabízí ani jedna z~obou prací.
-  \item Řídký model obecně není ekvivalentní plnému stresu a~jeho kvalita závisí na volbě pivotů. Ortmann et al.\ doporučují k-means sp, Brandes a~Pich maxmin~\cite{ortmann2017,brandes2009}, takže výběr strategie je kompromisem mezi jednoduchostí a~kvalitou. Brandes a~Pich také upozorňují, že řídký stres sice škáluje na velmi velké grafy, spolehlivá schémata řídnutí ale vyžadují další výzkum~\cite{brandes2009}. Řídkým stresem přitom myslí model omezený na lokální okolí uzlů, tedy bez pivotů a~odlišný od modelu Ortmanna et al.
-  \item S~prostými vahami $w_{ij} = d_{ij}^{-2}$ a~globálním řešením soustavy~\eqref{eq:majorizace} jde o~zjednodušenou variantu modelu~\cite{ortmann2017}, který pracuje s~upravenými vahami $w'_{ip}$ a~lokálními aktualizacemi. Protože soustavu řešíme přímo, a~ne lokálně, platí pro nároky odhady z~části~\ref{sec:skalovatelnost}.
+  \item Ani jedna metoda nezaručuje globální minimum stresu a~SGD navíc není monotónní~\cite{zheng2019}.
+  \item Řídký model obecně není ekvivalentní plnému stresu a~jeho kvalita závisí na volbě pivotů. Ortmann et al.\ doporučují k-means sp~\cite{ortmann2017}, Brandes a~Pich maxmin~\cite{brandes2009}, takže výběr strategie je kompromisem mezi jednoduchostí a~kvalitou. Brandes a~Pich také upozorňují, že řídký stres sice škáluje na velmi velké grafy, spolehlivá schémata řídnutí ale vyžadují další výzkum~\cite{brandes2009}. Řídkým stresem přitom myslí model omezený na lokální okolí uzlů, tedy bez pivotů a~odlišný od modelu Ortmanna et al.
+  \item Pivot~MDS~+ sparse SM je s~prostými vahami $w_{ij} = d_{ij}^{-2}$ a~globálním řešením soustavy~\eqref{eq:majorizace} zjednodušenou variantou modelu~\cite{ortmann2017}, který pracuje s~upravenými vahami $w'_{ip}$ a~lokálními aktualizacemi. Protože soustavu řeší přímo, a~ne lokálně, platí pro její nároky odhady z~části~\ref{sec:skalovatelnost}.
   \item Podle Brandese a~Piche dává distance scaling horší výsledky u~grafů s~malým průměrem. Silniční sítě mezi ně sice nepatří, i~rozmístění sítě Německa (asi 4~miliony uzlů), které autoři ukazují, se ale od původního tvaru viditelně liší~\cite{brandes2009}.
   \item Záruky neprotínání hran z~Tutteovy věty~\cite{tutte1963} na dopravní sítě neplatí, protože tyto sítě nejsou rovinné~\cite{eppstein2008} a~kvůli slepým ulicím obvykle nejsou ani nodálně 3-souvislé (část~\ref{sec:tutte}).
 \end{itemize}
-
-\begin{important}
-Zvolený postup (PivotMDS + řídký stres) tak spojuje věrnost metrickým délkám se škálovatelností na sítě s~$\mathcal{O}(n)$ hranami a~vystačí si se samotnou topologií a~délkami úseků. Výsledkem je relativní mapa, kterou lze s~referenčními souřadnicemi porovnat po Procrustově zarovnání. Slabinou zůstává možné uváznutí v~lokálním minimu a~závislost na volbě pivotů. Riziko lokálního minima zmírňuje inicializace klasickým škálováním.
-\end{important}
 
 \section{Shrnutí teoretické části}
 \label{sec:shrnuti}
@@ -373,15 +527,15 @@ Rozbor vedl k~několika závěrům.
 \begin{itemize}
   \item Bez známých souřadnic vzniká relativní mapa. Ukotvení se nabízí ve chvíli, kdy jsou souřadnice přiřazené alespoň části uzlů.
   \item Silniční sítě jsou řídké ($m = \mathcal{O}(n)$), mají metricky ohodnocené hrany a~nejsou rovinné. Počet křížení podle empirických měření roste zhruba úměrně $\sqrt{n}$~\cite{eppstein2008}. Nejkratší cesta po silnici bývá delší než vzdušná vzdálenost, takže nulového stresu v~rovině dosáhnout nelze.
-  \item Silové~\cite{fruchterman1991}, barycentrické~\cite{tutte1963} a~spektrální~\cite{hall1970,koren2005} metody délky hran nevyužívají. Tutteovy záruky neprotínání hran navíc vyžadují nodálně 3-souvislý rovinný graf, a~tuto podmínku silniční síť nesplňuje.
+  \item Silové~\cite{fruchterman1991}, barycentrické~\cite{tutte1963} a~spektrální~\cite{hall1970,koren2005} metody délky hran nevyužívají. Tutteovy záruky neprotínání hran navíc vyžadují nodálně 3-souvislý rovinný graf~\cite{tutte1963}, a~tuto podmínku silniční síť nesplňuje.
   \item Metody založené na vzdálenostech modelují cíl úlohy přímo. Minimalizace stresu majorizací~\cite{gansner2005} zaručuje monotónní pokles stresu a~je rychlejší než pružinový model Kamady a~Kawaie~\cite{kamada1989}. Globální minimum ale nezaručuje, a~proto na počátečním rozmístění zásadně záleží~\cite{brandes2009}. Stochastický gradientní sestup podle svých autorů dosahuje nižšího stresu~\cite{zheng2019}, při vhodné inicializaci majorizace však rozdíl prakticky mizí~\cite{borsig2020}. SGD navíc není monotónní~\cite{zheng2019}.
-  \item Pro rozsáhlé sítě se plný stres nahrazuje řídkým modelem s~pivoty~\cite{ortmann2017} a~počáteční rozmístění se získá metodou PivotMDS~\cite{brandes2007}. Cena jedné iterace tím klesne z~$\Theta(n^2)$ na $\mathcal{O}(kn + m)$ podle~\cite{ortmann2017}, při přímém řešení soustavy na $\mathcal{O}(kn + f)$ po jednorázovém předvýpočtu, který kromě řídkého rozkladu stojí $\mathcal{O}(nk^2 + kf + k^3)$ (část~\ref{sec:skalovatelnost}).
+  \item Pro rozsáhlé sítě se plný stres nahrazuje řídkým modelem s~pivoty~\cite{ortmann2017}, který lze minimalizovat buď majorizací, kterou inicializuje Pivot~MDS~\cite{brandes2007}, nebo stochastickým gradientním sestupem~\cite{zheng2019}. Jedna iterace tím podle Ortmanna et al.\ místo $\Theta(n^2)$ stojí jen $\mathcal{O}(kn + m)$~\cite{ortmann2017}. Při přímém řešení soustavy stojí $\mathcal{O}(kn + f)$ a~přidává se k~tomu řídký rozklad a~jednorázový předvýpočet za $\mathcal{O}(nk^2 + kf + k^3)$ (část~\ref{sec:skalovatelnost}).
   \item Relativní mapu lze s~referenčními souřadnicemi porovnat po Procrustově zarovnání~\cite{schonemann1966,schonemann1970}. Přiřazení souřadnic z~jiných zdrojů ke křižovatkám vede na přiřazovací úlohu~\cite{kuhn1955}, kterou bude potřeba řešit společně se zarovnáním.
 \end{itemize}
 
-Pro další části práce jsme tak zdůvodnili volbu kombinace inicializace PivotMDS a~minimalizace řídkého stresu s~váhami $w_{ij} = d_{ij}^{-2}$. Zároveň jsme ukázali omezení tohoto postupu. Dává jen relativní mapu, závisí na volbě pivotů, může uváznout v~lokálním minimu, použitá varianta je zjednodušením modelu Ortmanna et al.~\cite{ortmann2017} a~majorizaci bude potřeba experimentálně porovnat se stochastickým gradientním sestupem~\cite{zheng2019,borsig2020}. Vlastnosti metod uvedené v~této kapitole vycházejí z~literatury, ne z~vlastních měření, a~v~další části práce je bude třeba ověřit.
+Pro další části práce jsme tak zdůvodnili volbu dvou rovnocenných metod. První je Pivot~MDS~+ sparse SM, tedy inicializace Pivot~MDS a~majorizace řídkého stresu s~váhami $w_{ij} = d_{ij}^{-2}$. Druhou je Sparse SGD, tedy řídký model Ortmanna et al.~\cite{ortmann2017} minimalizovaný stochastickým gradientním sestupem~\cite{zheng2019}. Experiment na 46 dopravních sítích (část~\ref{sec:experimenty}) ukázal, že obě dosahují srovnatelné přesnosti a~každá má jiné přednosti. Pivot~MDS~+ sparse SM je rychlejší a~dává opakovatelný výsledek, Sparse SGD vystačí s~menší pamětí na pivot a~na některých sítích najde lepší rozmístění. Zároveň jsme ukázali omezení obou metod. Dávají jen relativní mapu, závisí na volbě pivotů a~mohou uváznout v~lokálním minimu. Pivot~MDS~+ sparse SM na některých sítích soustavně končí v~horším minimu a~výsledek Sparse SGD silně závisí na náhodě.
 
-V~navazujících částech práce postup implementujeme a~vyhodnotíme na reálných dopravních sítích, mimo jiné pomocí Procrustova zarovnání vůči referenčním souřadnicím~\cite{schonemann1966}. Zabývat se budeme také přiřazením známých souřadnic ke křižovatkám~\cite{kuhn1955}.
+V~navazujících částech práce obě metody implementujeme a~vyhodnotíme na reálných dopravních sítích, mimo jiné pomocí Procrustova zarovnání vůči referenčním souřadnicím~\cite{schonemann1966}. Zabývat se budeme také přiřazením známých souřadnic ke křižovatkám~\cite{kuhn1955}.
 
 \backmatter
 \printbibliography
